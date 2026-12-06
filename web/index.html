@@ -468,6 +468,22 @@
     padding: 1px 6px;
     border-radius: 999px;
   }
+  .proj-pct-pill {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .proj-pct-pill.done-all {
+    background: var(--green-soft);
+    border-color: rgba(22, 163, 74, 0.28);
+    color: var(--green);
+  }
 
   .proj-remove-btn {
     border: none;
@@ -1582,7 +1598,8 @@
                   <span class="mini-led-pair"><span class="led sm todo"></span>${st.todo}</span>
                 </span>
               ` : `<span style="color:var(--text-muted)">⏸ 已暂停同步</span>`}
-              <span style="display:inline-flex;align-items:center;gap:4px;">
+              <span style="display:inline-flex;align-items:center;gap:5px;">
+                ${synced ? `<span class="proj-pct-pill ${pct === 100 && st.total > 0 ? "done-all" : ""}" title="已完成 ${st.done} / 共 ${st.total} 项">${pct}%</span>` : ""}
                 ${synced && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
                 <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="取消挂载（不删原文件）">🗑</button>
               </span>
