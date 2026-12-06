@@ -9,10 +9,10 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 try:
     from .store import Store, StoreError, NotFound, Conflict
-    from .registry import Registry, summarize
+    from .registry import Registry, summarize, discover_local
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict
-    from registry import Registry, summarize
+    from registry import Registry, summarize, discover_local
 
 
 class FlowTreeServer(ThreadingHTTPServer):
@@ -111,6 +111,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/':
                 body = self.server.web_path.read_bytes() if self.server.web_path.is_file() else '<!doctype html><meta charset="utf-8"><title>FlowTree</title><h1>FlowTree 后端已启动</h1><p>看板正在准备中，请稍后刷新。</p>'.encode('utf-8')
                 return self._send(200, body, 'text/html; charset=utf-8')
+            if path == '/api/discover':
+                registered = self.server.projects().get('projects', [])
+                return self._send(200, discover_local(registered))
             if path == '/api/tree':
                 return self._send(200, store.read())
             if path == '/api/events':

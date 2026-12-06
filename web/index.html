@@ -771,16 +771,39 @@
   .track-tag.main { background: var(--accent-soft); color: var(--accent); }
   .track-tag.branch { background: var(--gray-soft); color: var(--text-secondary); }
 
-  .ai-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-  .ai-antigravity { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
-  .ai-codex { background: rgba(16, 185, 129, 0.14); color: #059669; }
-  .ai-claude { background: rgba(245, 158, 11, 0.15); color: #b45309; }
-  .ai-human { background: rgba(100, 116, 139, 0.15); color: #475569; }
-  .ai-other { background: var(--gray-soft); color: var(--text-secondary); }
+  .ai-badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .ai-antigravity { background: rgba(79, 70, 229, 0.14); color: #4338ca; border: 1px solid rgba(79, 70, 229, 0.25); }
+  .ai-codex { background: rgba(16, 185, 129, 0.15); color: #047857; border: 1px solid rgba(16, 185, 129, 0.28); }
+  .ai-claude { background: rgba(245, 158, 11, 0.18); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.34); }
+  .ai-human { background: rgba(100, 116, 139, 0.15); color: #334155; border: 1px solid rgba(100, 116, 139, 0.26); }
+  .ai-other { background: var(--gray-soft); color: var(--text-secondary); border: 1px solid var(--border); }
   [data-theme="dark"] .ai-antigravity { color: #a5b4fc; }
   [data-theme="dark"] .ai-codex { color: #6ee7b7; }
   [data-theme="dark"] .ai-claude { color: #fcd34d; }
   [data-theme="dark"] .ai-human { color: #cbd5e1; }
+
+  /* 进行中节点的醒目 AI 作业身份条 */
+  .active-actor-bar {
+    margin-bottom: 8px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.36);
+    color: #b45309;
+  }
+  [data-theme="dark"] .active-actor-bar { color: var(--amber); }
+
+  .proj-actors-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
 
   .card-title { font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--text); margin-bottom: 8px; }
   .purpose-box {
@@ -1004,6 +1027,51 @@
     gap: 8px;
   }
 
+  /* 发现本机任务弹窗扩展样式 */
+  .discover-list {
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .discover-item {
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    background: var(--surface-subtle);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .discover-item.synced { opacity: 0.72; }
+  .discover-info { flex: 1; min-width: 0; }
+  .discover-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .discover-name { font-size: 13px; font-weight: 700; }
+  .discover-path { font-size: 11px; color: var(--text-muted); word-break: break-all; margin-bottom: 5px; }
+  .guide-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .guide-card strong { color: var(--text); }
+  .code-snippet {
+    margin-top: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
   .toast {
     position: fixed;
     top: 78px; left: 50%;
@@ -1050,6 +1118,7 @@
   </div>
 
   <div class="actions-bar">
+    <button class="btn" id="btnDiscoverTasks" title="扫描并同步本设备正在进行的任务">🔍 发现任务</button>
     <button class="btn btn-new-ack" id="btnAckAll" style="display:none">✓ 全部已读</button>
     <button class="btn btn-primary" id="btnAddRoot">+ 新增节点</button>
     <button class="btn" id="btnLayout">⇄ 纵向视图</button>
@@ -1235,6 +1304,82 @@
   </div>
 </div>
 
+<!-- 启动询问：是否同步本设备正在执行的任务 -->
+<div class="modal-mask" id="discoverModal">
+  <div class="modal-box" style="width:540px;">
+    <div class="modal-head">
+      <span class="drawer-title" id="discoverModalTitle">🔍 是否同步本设备上正在进行的任务？</span>
+      <button class="btn" id="btnCloseDiscover">✕</button>
+    </div>
+
+    <!-- 步骤 1：友好询问 -->
+    <div id="discoverStepAsk">
+      <div class="modal-body">
+        <div class="guide-card">
+          <div>我可以为你<strong>只读扫描</strong>本设备上正在执行的多 AI 项目（查找各工作目录中的 <code>flowtree.json</code>），并将进行中的任务自动汇总到看板中。</div>
+          <div style="margin-top:6px;font-size:11.5px;color:var(--text-muted);">🔒 安全承诺：仅本地只读扫描，绝不修改原项目文件、绝不上传任何数据；发现后仍由你勾选确认。</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button class="btn btn-primary" id="btnDiscoverAgree" style="flex:1;height:38px;justify-content:center;font-size:13px;">✅ 同意，自动读取进行中任务</button>
+          <button class="btn" id="btnDiscoverDecline" style="flex:1;height:38px;justify-content:center;font-size:13px;">✋ 暂不同意（看手动/定向方式）</button>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;align-items:center;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted);cursor:pointer;">
+          <input type="checkbox" id="chkDontAskAgain" />
+          下次打开不再自动询问（可随时点顶栏「🔍 发现任务」）
+        </label>
+        <button class="btn" id="btnDiscoverSkip">稍后再说</button>
+      </div>
+    </div>
+
+    <!-- 步骤 2A：同意后展示扫描结果 -->
+    <div id="discoverStepResults" style="display:none;">
+      <div class="modal-body">
+        <div id="discoverSummaryText" style="font-size:12.5px;color:var(--text-secondary);">正在扫描本设备工作目录…</div>
+        <div class="discover-list" id="discoverList"></div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn" id="btnDiscoverBackAsk">← 返回</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="btnDiscoverRescan">🔄 重新扫描</button>
+          <button class="btn btn-primary" id="btnDiscoverApply">同步所选任务</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步骤 2B：不同意后展示手动/定向同步反馈指南 -->
+    <div id="discoverStepGuide" style="display:none;">
+      <div class="modal-body">
+        <div style="font-size:13px;font-weight:700;color:var(--text);">👌 已尊重你的选择，未扫描本机目录。</div>
+        <div style="font-size:12px;color:var(--text-secondary);">如果你后续想<strong>手动或定向同步</strong>某一个特定任务，可以随时通过以下任一方式操作：</div>
+
+        <div class="guide-card">
+          <div><strong>方式 1 · 网页手动定向挂载（最简单）</strong></div>
+          <div>点击左侧列表的 <strong>「+ 添加」</strong> → 切换到 <strong>「🔗 挂载已有 flowtree.json」</strong>，只粘贴你想看的那个项目路径；每个项目右侧都有独立开关，随时可开启或暂停同步。</div>
+        </div>
+
+        <div class="guide-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong>方式 2 · 给正在干活的 AI 发一句定向同步指令</strong>
+            <button class="btn" id="btnCopyAiPrompt" style="height:24px;padding:0 8px;font-size:11px;">📋 一键复制</button>
+          </div>
+          <div class="code-snippet" id="aiPromptSnippet">请使用桌面共享 Skill「flowtree-tracker」，为当前项目维护 flowtree.json 并挂载到 FlowTree 多任务中控台（仅同步本项目）；推进任务时标清你的 --ai 身份并点亮对应状态灯。</div>
+        </div>
+
+        <div class="guide-card">
+          <div><strong>方式 3 · 随时开启自动发现</strong></div>
+          <div>点击顶部工具栏的 <strong>「🔍 发现任务」</strong>，随时可以重新一键读取本机正在进行中的任务。</div>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn" id="btnGuideGoManual">+ 立即手动定向挂载</button>
+        <button class="btn btn-primary" id="btnGuideDone">我知道了</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1414,6 +1559,10 @@
         const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
         const isActive = p.id === state.activeProjectId;
         const synced = p.sync_enabled !== false;
+        const workingAis = [...new Set((p.active_nodes || []).filter((an) => an.status === "in_progress" && an.owner_ai).map((an) => an.owner_ai))];
+        const actorsHtml = synced && workingAis.length
+          ? `<div class="proj-actors-row">${workingAis.map((ai) => `<span class="ai-badge ${aiClass(ai)}"><span class="led sm in_progress"></span>${escapeHtml(ai)} 操作中</span>`).join("")}</div>`
+          : "";
         return `
           <div class="proj-item ${isActive ? "active" : ""} ${synced ? "" : "paused"}" data-pid="${escapeHtml(p.id)}">
             <div class="proj-item-top">
@@ -1423,6 +1572,7 @@
               </span>
             </div>
             <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
+            ${actorsHtml}
             <div class="proj-item-stats">
               ${synced ? `
                 <span class="mini-leds">
@@ -1720,6 +1870,9 @@
       const st = STATUS_META[n.status] || STATUS_META.todo;
       const newHtml = n.is_new ? `<div class="new-badge">NEW <button type="button" data-ack="${escapeHtml(n.id)}" title="标为已读">×</button></div>` : "";
       const aiHtml = n.owner_ai ? `<span class="ai-badge ${aiClass(n.owner_ai)}">${escapeHtml(n.owner_ai)}</span>` : "";
+      const activeActorHtml = (n.status === "in_progress" && n.owner_ai)
+        ? `<div class="active-actor-bar"><span class="led sm in_progress"></span>当前由 ${escapeHtml(n.owner_ai)} 正在操作</div>`
+        : "";
       const issueHtml = n.issue_note ? `<div class="issue-box"><strong>保留问题：</strong>${escapeHtml(n.issue_note)}</div>` : "";
 
       el.innerHTML = `
@@ -1732,6 +1885,7 @@
           </div>
           ${aiHtml}
         </div>
+        ${activeActorHtml}
         <div class="card-title">${escapeHtml(n.title)}</div>
         <div class="purpose-box"><span class="purpose-label">目的</span>${escapeHtml(n.purpose || "待补充目的说明")}</div>
         ${issueHtml}
@@ -2258,10 +2412,177 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); }
+    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); $("discoverModal").classList.remove("open"); }
   });
 
-  initData();
+  // ===== 本机进行中任务询问与自动发现逻辑 =====
+  let discoveredItems = [];
+
+  function showDiscoverStep(step) {
+    $("discoverStepAsk").style.display = step === "ask" ? "block" : "none";
+    $("discoverStepResults").style.display = step === "results" ? "block" : "none";
+    $("discoverStepGuide").style.display = step === "guide" ? "block" : "none";
+    const titles = {
+      ask: "🔍 是否同步本设备上正在进行的任务？",
+      results: "📡 本机发现的任务列表（勾选同步）",
+      guide: "📖 手动 / 定向同步操作指南"
+    };
+    $("discoverModalTitle").textContent = titles[step] || titles.ask;
+  }
+
+  function openDiscoverModal(step = "ask") {
+    $("chkDontAskAgain").checked = localStorage.getItem("flowtree_skip_discover_prompt") === "1";
+    showDiscoverStep(step);
+    $("discoverModal").classList.add("open");
+  }
+
+  function closeDiscoverModal() {
+    if ($("chkDontAskAgain").checked) {
+      localStorage.setItem("flowtree_skip_discover_prompt", "1");
+    } else {
+      localStorage.removeItem("flowtree_skip_discover_prompt");
+    }
+    $("discoverModal").classList.remove("open");
+  }
+
+  async function runLocalDiscover() {
+    showDiscoverStep("results");
+    $("discoverSummaryText").textContent = "正在只读扫描本设备工作目录中的 flowtree.json…";
+    $("discoverList").innerHTML = "";
+
+    if (!state.isLive) {
+      discoveredItems = DEMO_REGISTRY.map((r) => {
+        const s = computeSummaryFromTree(r, DEMO_TREES[r.id]);
+        return {
+          ...s,
+          is_active_task: (s.stats.in_progress + s.stats.blocked + s.stats.todo) > 0,
+          already_registered: true,
+          registered_id: r.id
+        };
+      });
+    } else {
+      try {
+        const res = await fetch("/api/discover", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        discoveredItems = data.items || [];
+      } catch (e) {
+        $("discoverSummaryText").textContent = "扫描失败：" + e.message;
+        return;
+      }
+    }
+
+    const activeCount = discoveredItems.filter((i) => i.is_active_task).length;
+    const unregActive = discoveredItems.filter((i) => !i.already_registered && i.is_active_task).length;
+    $("discoverSummaryText").textContent = discoveredItems.length
+      ? `共发现 ${discoveredItems.length} 个本地任务（其中 ${activeCount} 个正在进行中，${unregActive} 个尚未加入看板）：`
+      : "暂未在常用工作目录中发现 flowtree.json；你可以点下方「返回」查看如何手动或让 AI 定向同步。";
+
+    if (!discoveredItems.length) {
+      $("discoverList").innerHTML = `<div class="guide-card" style="text-align:center;">未发现新的任务文件</div>`;
+      return;
+    }
+
+    $("discoverList").innerHTML = discoveredItems.map((item, idx) => {
+      const st = item.stats || { done: 0, in_progress: 0, blocked: 0, todo: 0, total: 0 };
+      const needAction = !item.already_registered || !item.sync_enabled;
+      const defaultChecked = (!item.already_registered && item.is_active_task) || (item.already_registered && !item.sync_enabled && item.is_active_task);
+      const badge = item.already_registered
+        ? (item.sync_enabled ? `<span class="track-tag main">✓ 已同步</span>` : `<span class="track-tag branch">已挂载·暂停</span>`)
+        : (item.is_active_task ? `<span class="mini-new-pill">进行中 · 推荐</span>` : `<span class="track-tag branch">已完成</span>`);
+      const actors = [...new Set((item.active_nodes || []).filter((n) => n.owner_ai).map((n) => n.owner_ai))];
+      const actorBadges = actors.map((a) => `<span class="ai-badge ${aiClass(a)}">${escapeHtml(a)}</span>`).join(" ");
+      return `
+        <label class="discover-item ${item.already_registered && item.sync_enabled ? "synced" : ""}" style="cursor:pointer;">
+          <input type="checkbox" data-disc-idx="${idx}" ${defaultChecked ? "checked" : ""} ${!needAction ? "disabled" : ""} style="margin-top:3px;" />
+          <div class="discover-info">
+            <div class="discover-title-row">
+              <span class="discover-name">${escapeHtml(item.name)}</span>
+              ${badge}
+            </div>
+            <div class="discover-path">${escapeHtml(item.file_path)}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span class="mini-leds" style="font-size:11px;color:var(--text-secondary);">
+                <span class="mini-led-pair"><span class="led sm done"></span>${st.done}</span>
+                <span class="mini-led-pair"><span class="led sm in_progress"></span>${st.in_progress}</span>
+                <span class="mini-led-pair"><span class="led sm blocked"></span>${st.blocked}</span>
+                <span class="mini-led-pair"><span class="led sm todo"></span>${st.todo}</span>
+              </span>
+              <span>${actorBadges}</span>
+            </div>
+          </div>
+        </label>
+      `;
+    }).join("");
+  }
+
+  async function applySelectedDiscovered() {
+    const checks = [...document.querySelectorAll("[data-disc-idx]:checked")];
+    if (!checks.length) {
+      closeDiscoverModal();
+      showToast("未勾选新的待同步任务");
+      return;
+    }
+    let syncedCount = 0;
+    for (const chk of checks) {
+      const item = discoveredItems[Number(chk.dataset.discIdx)];
+      if (!item) continue;
+      if (state.isLive && state.multiMode) {
+        try {
+          if (item.already_registered && item.registered_id) {
+            await fetch(`/api/projects/${encodeURIComponent(item.registered_id)}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sync_enabled: true })
+            });
+          } else {
+            await fetch("/api/projects", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ file_path: item.file_path, name: item.name, sync_enabled: true })
+            });
+          }
+          syncedCount++;
+        } catch (_) {}
+      }
+    }
+    if (state.isLive && state.multiMode) await fetchProjects();
+    closeDiscoverModal();
+    showToast(`已成功同步 ${syncedCount} 个任务到多任务中控台`);
+  }
+
+  $("btnDiscoverTasks").addEventListener("click", () => openDiscoverModal("ask"));
+  $("btnCloseDiscover").addEventListener("click", closeDiscoverModal);
+  $("btnDiscoverSkip").addEventListener("click", closeDiscoverModal);
+  $("btnDiscoverAgree").addEventListener("click", runLocalDiscover);
+  $("btnDiscoverRescan").addEventListener("click", runLocalDiscover);
+  $("btnDiscoverBackAsk").addEventListener("click", () => showDiscoverStep("ask"));
+  $("btnDiscoverApply").addEventListener("click", applySelectedDiscovered);
+  $("btnDiscoverDecline").addEventListener("click", () => showDiscoverStep("guide"));
+  $("btnGuideDone").addEventListener("click", closeDiscoverModal);
+  $("btnGuideGoManual").addEventListener("click", () => {
+    closeDiscoverModal();
+    state.addProjTab = "mount";
+    document.querySelectorAll(".modal-tab").forEach((t) => t.classList.toggle("active", t.dataset.ptab === "mount"));
+    $("tabCreateFields").style.display = "none";
+    $("tabMountFields").style.display = "flex";
+    openAddProjModal();
+  });
+  $("btnCopyAiPrompt").addEventListener("click", async () => {
+    const text = $("aiPromptSnippet").textContent.trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("已复制定向同步指令，可直接粘贴发给 AI");
+    } catch (_) {
+      showToast("请手动选中上方指令复制");
+    }
+  });
+
+  initData().then(() => {
+    if (localStorage.getItem("flowtree_skip_discover_prompt") !== "1") {
+      setTimeout(() => openDiscoverModal("ask"), 350);
+    }
+  });
 })();
 </script>
 </body>

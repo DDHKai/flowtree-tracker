@@ -1,11 +1,95 @@
 """Multi-project index; project data retains the v1 Store format."""
 import copy
+import os
 from pathlib import Path
 import uuid
 try:
     from .store import Store, StoreError, NotFound, Conflict, STATUSES, now
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict, STATUSES, now
+
+PRUNE_DIRS = {
+    '.git', 'node_modules', '.venv', 'venv', '__pycache__', '.Trash',
+    'examples', 'tests', 'flowtree-tracker-public',
+    'Library', '.gemini', '.codex'
+}
+
+
+def discover_local(registered_projects=None, search_roots=None, max_depth=5):
+    """Read-only scan of common local workspaces for flowtree.json task files."""
+    registered_map = {}
+    for p in (registered_projects or []):
+        try:
+            registered_map[str(Path(p['file_path']).resolve())] = p
+        except OSError:
+            pass
+
+    if search_roots is None:
+        home = Path.home()
+        candidates = [home / 'Documents', home / 'Desktop']
+        roots = []
+        seen_roots = set()
+        for c in candidates:
+            if c.is_dir():
+                rc = str(c.resolve())
+                if rc not in seen_roots:
+                    seen_roots.add(rc)
+                    roots.append(c)
+    else:
+        roots = [Path(r) for r in search_roots if Path(r).is_dir()]
+
+    found = {}
+    for root in roots:
+        root_depth = len(root.resolve().parts)
+        try:
+            for dirpath, dirnames, filenames in os.walk(str(root), onerror=lambda _: None):
+                cur_depth = len(Path(dirpath).resolve().parts) - root_depth
+                if cur_depth >= max_depth:
+                    dirnames[:] = []
+                else:
+                    dirnames[:] = [d for d in dirnames if d not in PRUNE_DIRS and not d.startswith('.')]
+                if 'flowtree.json' in filenames:
+                    fp = (Path(dirpath) / 'flowtree.json').resolve()
+                    key = str(fp)
+                    if key in found:
+                        continue
+                    try:
+                        tree = Store(fp).read()
+                    except (StoreError, OSError):
+                        continue
+                    stats = dict.fromkeys(STATUSES + ('new_count', 'total'), 0)
+                    active_nodes = []
+                    for node in tree['nodes']:
+                        stats[node['status']] += 1
+                        stats['total'] += 1
+                        stats['new_count'] += int(node['is_new'])
+                        if node['status'] in ('in_progress', 'blocked'):
+                            active_nodes.append({k: node.get(k, '') for k in ('id', 'title', 'status', 'owner_ai', 'issue_note')})
+                    reg = registered_map.get(key)
+                    is_active_task = (stats['in_progress'] > 0 or stats['blocked'] > 0 or stats['todo'] > 0)
+                    found[key] = {
+                        'file_path': key,
+                        'name': tree['project_name'],
+                        'project_goal': tree['project_goal'],
+                        'updated_at': tree['updated_at'],
+                        'stats': stats,
+                        'active_nodes': active_nodes,
+                        'is_active_task': is_active_task,
+                        'already_registered': reg is not None,
+                        'registered_id': reg['id'] if reg else None,
+                        'sync_enabled': reg['sync_enabled'] if reg else False,
+                    }
+        except OSError:
+            continue
+
+    items = list(found.values())
+    items.sort(key=lambda x: (
+        x['already_registered'],          # 未注册的排前面
+        not x['is_active_task'],          # 进行中/未完成的排前面
+        -(x['stats']['in_progress'] + x['stats']['blocked']),
+        x['updated_at'] or ''
+    ))
+    return {'items': items, 'scanned_roots': [str(r) for r in roots]}
 
 
 def summarize(project):
