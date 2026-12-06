@@ -6,19 +6,38 @@ import sys
 try:
     from .store import Store, StoreError, STATUSES
     from .server import serve
+    from .registry import Registry
 except ImportError:
     from store import Store, StoreError, STATUSES
     from server import serve
+    from registry import Registry
 
 
 def parser():
     p = argparse.ArgumentParser(description='FlowTree 本地多 AI 进度追踪')
     p.add_argument('--file', default='./flowtree.json')
+    p.add_argument('--registry')
     commands = p.add_subparsers(dest='command', required=True)
-    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve'):
+    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve', 'projects'):
         c = commands.add_parser(name)
         c.add_argument('--file', default=argparse.SUPPRESS)
-        if name == 'init':
+        c.add_argument('--registry', default=argparse.SUPPRESS)
+        if name == 'projects':
+            sub = c.add_subparsers(dest='project_command', required=True)
+            for action in ('list', 'add', 'sync', 'remove'):
+                item = sub.add_parser(action)
+                item.add_argument('--registry', default=argparse.SUPPRESS)
+                if action == 'add':
+                    item.add_argument('--file', dest='project_file', required=True)
+                    item.add_argument('--name')
+                    item.add_argument('--no-sync', action='store_true')
+                elif action in ('sync', 'remove'):
+                    item.add_argument('project_id')
+                    if action == 'sync':
+                        group = item.add_mutually_exclusive_group(required=True)
+                        group.add_argument('--on', dest='sync_enabled', action='store_true')
+                        group.add_argument('--off', dest='sync_enabled', action='store_false')
+        elif name == 'init':
             c.add_argument('--name', required=True)
             c.add_argument('--goal', required=True)
         elif name in ('add', 'update'):
@@ -69,8 +88,20 @@ def main(argv=None):
     args = vars(parser().parse_args(argv))
     store = Store(args.pop('file'))
     command = args.pop('command')
+    registry_path = args.pop('registry')
     try:
-        if command == 'init':
+        if command == 'projects':
+            registry = Registry(registry_path or './registry.json')
+            action = args['project_command']
+            if action == 'list':
+                result = registry.list_projects()
+            elif action == 'add':
+                result = registry.add(file_path=args['project_file'], name=args['name'], sync_enabled=not args['no_sync'])
+            elif action == 'sync':
+                result = registry.update(args['project_id'], sync_enabled=args['sync_enabled'])
+            else:
+                result = registry.remove(args['project_id'])
+        elif command == 'init':
             result = store.init(args['name'], args['goal'])
         elif command in ('add', 'update', 'status'):
             fields = {k: v for k, v in args.items() if v is not None}
@@ -85,7 +116,7 @@ def main(argv=None):
             show(store.read())
             return 0
         else:
-            serve(store.path, args['port'], args['open'])
+            serve(store.path, args['port'], args['open'], registry=registry_path)
             return 0
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0

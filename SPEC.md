@@ -1,81 +1,102 @@
-# FlowTree 统一数据协议与 API 契约（v1.0）
+# FlowTree 统一数据协议与 API 契约（v2.0 · 多任务中控台）
 
-> 本文档为 **Antigravity（前端看板 / Skill）** 与 **Codex（后端引擎 / CLI / SSE 服务）** 共同遵守的接口契约。任何字段或路由变更须同步更新本文档。
+> 本文档为 **Antigravity（前端看板 / Skill）** 与 **Codex（后端引擎 / CLI / SSE 服务）** 共同遵守的接口契约。v2.0 在 **100% 向后兼容 v1.0 单项目模式** 的基础上，新增多任务注册表、同步开关与多文件 SSE 实时联动。
 
 ---
 
-## 一、`flowtree.json` 数据结构（唯一真相源）
+## 一、单项目数据结构（`flowtree.json`）
+
+与 v1.0 完全一致：
+- 顶层：`schema_version`("1.0"), `project_name`, `project_goal`, `updated_at`, `nodes`([]), `history`([])
+- 节点：`id`, `parent_id`(根节点为 `null`), `track`("main"|"branch"), `title`, `purpose`(必填，初学者大白话说明), `status`("done"|"in_progress"|"blocked"|"todo"), `is_new`(bool), `owner_ai`, `issue_note`, `order`, `created_at`, `updated_at`
+
+---
+
+## 二、多任务注册表结构（`registry.json` · v2.0 新增）
 
 ```json
 {
-  "schema_version": "1.0",
-  "project_name": "项目名称",
-  "project_goal": "一句话大白话说明项目总目标",
-  "updated_at": "2026-12-06T15:00:00+08:00",
-  "nodes": [
+  "schema_version": "2.0",
+  "active_project_id": "flowtree-self",
+  "projects": [
     {
-      "id": "M1",
-      "parent_id": null,
-      "track": "main",
-      "title": "任务标题",
-      "purpose": "初学者大白话目的说明（1~2 句，讲清这一步在干嘛、为什么要做）",
-      "status": "done",
-      "is_new": false,
-      "owner_ai": "Antigravity",
-      "issue_note": "",
-      "order": 1,
-      "created_at": "2026-12-06T15:00:00+08:00",
-      "updated_at": "2026-12-06T15:10:00+08:00"
-    }
-  ],
-  "history": [
-    {
-      "time": "2026-12-06T15:10:00+08:00",
-      "actor": "Antigravity",
-      "action": "status_change",
-      "node_id": "M1",
-      "detail": "in_progress -> done"
+      "id": "flowtree-self",
+      "name": "FlowTree 多 AI 协作流程树插件",
+      "file_path": "/abs/path/to/flowtree.json",
+      "sync_enabled": true,
+      "archived": false,
+      "added_at": "2026-12-06T15:50:00+08:00"
     }
   ]
 }
 ```
 
-### 字段约束
-| 字段 | 类型 | 必填 | 说明 |
-| :--- | :--- | :---: | :--- |
-| `id` | string | 是 | 唯一短 ID，主线默认 `M1, M2...`，分支默认 `B1, B2...` |
-| `parent_id` | string \| null | 是 | 父节点 ID；根节点为 `null`（允许多棵或单根，前端均支持渲染） |
-| `track` | `"main"` \| `"branch"` | 是 | `main` 主线任务（粗线高亮），`branch` 分支任务（侧枝展开） |
-| `title` | string | 是 | 简短任务名（建议 ≤ 20 字） |
-| `purpose` | string | 是 | **初学者大白话目的说明**，解释当前步骤的目的与价值 |
-| `status` | enum | 是 | `done`(🟢绿灯) / `in_progress`(🟡黄灯) / `blocked`(🔴红灯) / `todo`(⚪灰灯) |
-| `is_new` | boolean | 是 | 新增节点默认 `true`（前端亮 `NEW` 标），人工或 CLI 确认后置 `false` |
-| `owner_ai` | string | 否 | 负责方：`Antigravity` / `Codex` / `Claude` / `Human` 等，默认 `""` |
-| `issue_note` | string | 否 | 红灯时的保留问题/卡点描述，默认 `""` |
-| `order` | int | 否 | 同级兄弟节点排序权重，默认按创建顺序递增 |
-| `created_at` | string | 是 | ISO-8601 时间戳（含时区，如 `+08:00`） |
-| `updated_at` | string | 是 | ISO-8601 时间戳（含时区） |
+### 多项目摘要响应对象（`GET /api/projects` 返回数组元素）
+当 `sync_enabled: true` 且文件存在时，后端动态汇总以下实时字段：
+```json
+{
+  "id": "flowtree-self",
+  "name": "FlowTree 多 AI 协作流程树插件",
+  "project_goal": "一句话大白话说明项目总目标",
+  "file_path": "/abs/path/to/flowtree.json",
+  "sync_enabled": true,
+  "archived": false,
+  "exists": true,
+  "added_at": "2026-12-06T15:50:00+08:00",
+  "updated_at": "2026-12-06T15:55:00+08:00",
+  "stats": {
+    "done": 5,
+    "in_progress": 2,
+    "blocked": 1,
+    "todo": 1,
+    "new_count": 2,
+    "total": 9
+  },
+  "active_nodes": [
+    {
+      "id": "M2",
+      "title": "搭建核心引擎",
+      "status": "in_progress",
+      "owner_ai": "Codex",
+      "issue_note": ""
+    }
+  ]
+}
+```
+> 当 `sync_enabled: false` 时，后端**不监听该文件变化、不推送 SSE**，仅保留注册元信息；前端显示「已暂停同步」。
 
 ---
 
-## 二、本地 HTTP + SSE API 契约
+## 三、本地 HTTP + SSE API 契约（v2.0）
 
-- 默认监听地址：`http://127.0.0.1:18765`（严禁绑定 `0.0.0.0`）
-- 所有 JSON 请求与响应编码均为 `UTF-8`，`Content-Type: application/json; charset=utf-8`
+默认监听 `http://127.0.0.1:18765`（严禁绑定 `0.0.0.0`）。
 
+### 1. 多任务管理接口
 | 方法与路径 | 请求体 | 成功响应 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `GET /` | 无 | `200 text/html` | 返回 `web/index.html` 单页交互看板 |
-| `GET /api/tree` | 无 | `200 JSON` | 返回完整 `flowtree.json` |
-| `POST /api/nodes` | `{title, purpose, parent_id?, track?, status?, owner_ai?, issue_note?, id?}` | `201 JSON` | 新增节点（默认 `is_new: true`），返回新节点或完整树 |
-| `PATCH /api/nodes/<id>` | `{title?, purpose?, track?, status?, owner_ai?, issue_note?, is_new?, parent_id?, order?}` | `200 JSON` | 更新节点字段，自动记入 `history` |
-| `DELETE /api/nodes/<id>` | 可选查询参数 `?cascade=true` | `200 JSON` | 删除节点；有子节点且未传 `cascade=true` 时返回 `409 Conflict` |
-| `POST /api/ack-new` | `{"all": true}` 或 `{"ids": ["B1", "B2"]}` | `200 JSON` | 清除 `is_new` 标记 |
-| `GET /api/events` | 无 | `200 text/event-stream` | SSE 实时推送：文件变更时发 `event: tree_update\ndata: <完整JSON>\n\n`，空闲每 15s 发 `: keepalive\n\n` |
+| `GET /api/projects` | 无 | `200 JSON` | 返回 `{active_project_id, projects: [...]}`（单文件模式下兼容返回单元素列表） |
+| `POST /api/projects` | 挂载已有：`{"file_path", "name"?, "sync_enabled"?}`<br>或网页新建：`{"create_new": true, "name", "goal", "sync_enabled"?}` | `201 JSON` | 新增/挂载项目并返回新建项目摘要对象 |
+| `PATCH /api/projects/<id>` | `{"sync_enabled"?, "archived"?, "name"?, "set_active"?}` | `200 JSON` | 开关同步、归档、改名或设为当前激活项目 |
+| `DELETE /api/projects/<id>` | 无 | `200 JSON` | **仅移除注册记录，绝不删除硬盘上的 `flowtree.json`** |
+
+### 2. 单项目节点接口（支持 `?project=<project_id>`）
+- `GET /api/tree[?project=<id>]`
+- `POST /api/nodes[?project=<id>]`
+- `PATCH /api/nodes/<node_id>[?project=<id>]`
+- `DELETE /api/nodes/<node_id>[?project=<id>&cascade=true|false]`
+- `POST /api/ack-new[?project=<id>]`
+（不传 `?project=` 时默认使用 `active_project_id` 或单文件模式。）
+
+### 3. 多文件 SSE 实时推送（`GET /api/events`）
+- 监听 `registry.json` 以及所有 `sync_enabled: true` 的项目文件（不监听 `sync_enabled: false` 的项目）。
+- 推送事件：
+  - `event: projects_update` → `data: <{active_project_id, projects: [...]} JSON>`
+  - `event: tree_update` → `data: <完整树 JSON，额外附带 "project_id": "<id>">`
+  - 每 15 秒发送 `: keepalive\n\n` 心跳。
 
 ---
 
-## 三、并发与安全红线
-1. 多 AI 并发写入 `flowtree.json` 必须通过 `fcntl.flock` 文件锁 + 临时文件 `os.replace` 原子替换，绝不允许写出半截损坏 JSON。
-2. 前端 `web/index.html` 必须 100% 离线运行，不加载任何外部 CDN 字体、脚本或统计代码。
-3. 严禁在 `flowtree.json` 中写入账号密码、Token、敏感商业数值。
+## 四、并发与安全红线
+1. `registry.json` 与所有 `flowtree.json` 均通过 `fcntl.flock` + 临时文件 `os.replace` 原子写入。
+2. 移除项目注册仅删 `registry.json` 条目，绝不删除原始数据文件。
+3. 严禁写入明文密码、API Key、账号凭据或敏感业务数值。

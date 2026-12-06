@@ -76,6 +76,22 @@ python3 backend/cli.py --file examples/demo_flowtree.json serve --port 18765 --o
 
 ---
 
+
+## v2.0 新增：多任务中控台（Multi-Project Hub）
+
+同时在跑 2 个及以上项目时，可直接以多任务模式启动：
+
+```bash
+python3 backend/cli.py --registry ./registry.json projects add --file ./flowtree.json
+python3 backend/cli.py serve --registry ./registry.json --port 18765 --open
+```
+
+- **列表式 / 模块式一键切换**：左侧紧凑列表边看树边秒切，或全屏模块卡片一屏扫完所有在跑项目的进度与当前黄灯/红灯任务；
+- **独立同步开关**：随时开启或暂停单个项目的实时同步，移除挂载绝不删硬盘原文件；
+- **跨项目多 AI 实时推送**：所有开启同步的项目文件由 SSE 并发监听，任一 AI 更新进度 1 秒内展现。
+
+---
+
 ## 作为 Agent Skill 接入多 AI 协作
 
 本仓库根目录包含标准 [`SKILL.md`](./SKILL.md)，可放入任意支持 Agent Skills 的 AI 工具目录（如 Claude Code、Codex、Antigravity 等）：
@@ -100,7 +116,7 @@ flowtree-tracker/
 ├── examples/
 │   └── demo_flowtree.json     # 示例项目流程树
 └── tests/
-    └── test_flowtree.py       # 16 项完整单元测试（并发锁、CRUD、SSE、校验）
+    └── test_flowtree.py       # 27 项完整单元测试（并发锁、CRUD、SSE、校验）
 ```
 
 ## 运行测试

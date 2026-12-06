@@ -3,3 +3,5 @@ __pycache__/
 *.lock
 .DS_Store
 flowtree.json
+registry.json
+projects_data/

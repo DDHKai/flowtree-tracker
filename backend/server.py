@@ -8,20 +8,38 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 try:
-    from .store import Store, StoreError
+    from .store import Store, StoreError, NotFound, Conflict
+    from .registry import Registry, summarize
 except ImportError:
-    from store import Store, StoreError
+    from store import Store, StoreError, NotFound, Conflict
+    from registry import Registry, summarize
 
 
 class FlowTreeServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, store, port=18765, web_path=None):
+    def __init__(self, store='flowtree.json', port=18765, web_path=None, registry=None):
         self.store = store if isinstance(store, Store) else Store(store)
+        self.registry = registry if isinstance(registry, Registry) else Registry(registry) if registry is not None else None
         self.web_path = Path(web_path) if web_path else Path(__file__).resolve().parent.parent / 'web' / 'index.html'
         self.stopping = threading.Event()
         super().__init__(('127.0.0.1', port), Handler)
+
+    def project_store(self, project_id=None):
+        if self.registry is not None:
+            return self.registry.get_store(project_id)
+        if project_id not in (None, 'single'):
+            raise NotFound('项目不存在: ' + project_id)
+        return self.store
+
+    def projects(self):
+        if self.registry is not None:
+            return self.registry.list_projects()
+        tree = self.store.read()
+        project = dict(id='single', name=tree['project_name'], file_path=str(self.store.path),
+                       sync_enabled=True, archived=False, added_at=None)
+        return dict(active_project_id='single', projects=[summarize(project)])
 
     def shutdown(self):
         self.stopping.set()
@@ -46,12 +64,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _body(self):
+    def _check_origin(self):
         # Browser writes must originate from this loopback service; no wildcard CORS.
         origin = self.headers.get('Origin')
         expected = 'http://127.0.0.1:' + str(self.server.server_port)
         if origin is not None and origin != expected:
             raise StoreError('不允许跨来源写入')
+
+    def _body(self):
+        self._check_origin()
         length = int(self.headers.get('Content-Length', '0'))
         if not 0 < length <= 1024 * 1024:
             raise StoreError('JSON 请求体须为 1 到 1048576 字节')
@@ -63,7 +84,29 @@ class Handler(BaseHTTPRequestHandler):
     def _dispatch(self):
         url = urlsplit(self.path)
         path = url.path
-        store = self.server.store
+        query = parse_qs(url.query, keep_blank_values=True)
+        project_ids = query.get('project', [None])
+        if len(project_ids) != 1:
+            raise StoreError('project 只能指定一次')
+        if path == '/api/projects' or path.startswith('/api/projects/'):
+            if self.command == 'GET' and path == '/api/projects':
+                return self._send(200, self.server.projects())
+            registry = self.server.registry
+            if registry is None:
+                raise Conflict('管理多个项目请以 --registry 模式启动')
+            if self.command == 'POST' and path == '/api/projects':
+                return self._send(201, summarize(registry.add(**self._body())))
+            if path.startswith('/api/projects/'):
+                project_id = unquote(path[len('/api/projects/'):])
+                if self.command == 'PATCH':
+                    return self._send(200, summarize(registry.update(project_id, **self._body())))
+                if self.command == 'DELETE':
+                    self._check_origin()
+                    return self._send(200, registry.remove(project_id))
+            return self._send(404, {'error': '路由不存在'})
+        store = None
+        if path in ('/api/tree', '/api/nodes', '/api/ack-new') or path.startswith('/api/nodes/'):
+            store = self.server.project_store(project_ids[0])
         if self.command == 'GET':
             if path == '/':
                 body = self.server.web_path.read_bytes() if self.server.web_path.is_file() else '<!doctype html><meta charset="utf-8"><title>FlowTree</title><h1>FlowTree 后端已启动</h1><p>看板正在准备中，请稍后刷新。</p>'.encode('utf-8')
@@ -82,9 +125,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == 'PATCH':
                 return self._send(200, store.update(node_id, **self._body()))
             if self.command == 'DELETE':
-                origin = self.headers.get('Origin')
-                if origin is not None and origin != 'http://127.0.0.1:' + str(self.server.server_port):
-                    raise StoreError('不允许跨来源写入')
+                self._check_origin()
                 return self._send(200, store.delete(node_id, parse_qs(url.query).get('cascade') == ['true']))
         self._send(404, {'error': '路由不存在'})
 
@@ -104,7 +145,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _events(self):
         # Validate before sending headers, so missing/corrupt files return JSON errors.
-        self.server.store.read()
+        if self.server.registry is None:
+            self.server.store.read()
+        else:
+            self.server.registry.read()
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
         self.send_header('Cache-Control', 'no-cache')
@@ -113,30 +157,60 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self.connection.settimeout(5)
         previous = None
+        previous_files = {}
         heartbeat = time.monotonic()
+
+        def signature(path):
+            try:
+                stat = Path(path).stat()
+                return (str(path), stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            except FileNotFoundError:
+                return (str(path), None)
+
+        def emit(event, data):
+            self.wfile.write(('event: ' + event + '\ndata: ' + json.dumps(data, ensure_ascii=False) + '\n\n').encode('utf-8'))
+            self.wfile.flush()
+
         while not self.server.stopping.is_set():
             try:
-                stat = self.server.store.path.stat()
-                signature = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
-                if signature != previous:
-                    data = self.server.store.read()
-                    self.wfile.write(('event: tree_update\ndata: ' + json.dumps(data, ensure_ascii=False) + '\n\n').encode('utf-8'))
-                    self.wfile.flush()
-                    previous = signature
+                registry = self.server.registry
+                if registry is None:
+                    current = signature(self.server.store.path)
+                    if current != previous:
+                        # Preserve v1 event order and payload exactly.
+                        emit('tree_update', self.server.store.read())
+                        previous = current
+                else:
+                    config = registry.read()
+                    enabled = [p for p in config['projects'] if p['sync_enabled']]
+                    files = {p['id']: signature(p['file_path']) for p in enabled}
+                    current = (signature(registry.path), files)
+                    if current != previous:
+                        emit('projects_update', registry.list_projects())
+                        for project in enabled:
+                            project_id = project['id']
+                            if files[project_id] != previous_files.get(project_id):
+                                try:
+                                    tree = Store(project['file_path']).read()
+                                except (StoreError, OSError):
+                                    continue
+                                emit('tree_update', dict(tree, project_id=project_id))
+                        previous = current
+                        previous_files = files
                 if time.monotonic() - heartbeat >= 15:
                     self.wfile.write(b': keepalive\n\n')
                     self.wfile.flush()
                     heartbeat = time.monotonic()
             except (BrokenPipeError, ConnectionResetError, TimeoutError):
                 return
-            except (StoreError, FileNotFoundError):
-                pass  # An external editor may temporarily replace an invalid file.
+            except (StoreError, OSError):
+                pass
             if self.server.stopping.wait(0.8):
                 break
 
 
-def serve(path='flowtree.json', port=18765, open_browser=False):
-    server = FlowTreeServer(path, port)
+def serve(path='flowtree.json', port=18765, open_browser=False, registry=None):
+    server = FlowTreeServer(path, port, registry=registry)
     url = 'http://127.0.0.1:' + str(server.server_port)
     print('FlowTree: ' + url, flush=True)
     if open_browser:
