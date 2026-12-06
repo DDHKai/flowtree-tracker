@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.0",
+  "project_name": "FlowTree 多 AI 协作流程树插件",
+  "project_goal": "做一个像脑图一样的进度看板，让多个 AI 一起开发时，随时一眼看清主线、分支、亮什么灯、以及每一步在干嘛。",
+  "updated_at": "2026-12-06T14:56:00+08:00",
+  "nodes": [
+    {
+      "id": "M1",
+      "parent_id": null,
+      "track": "main",
+      "title": "定好统一图纸（数据协议）",
+      "purpose": "就像盖房子前先画好施工图，让 Antigravity 和 Codex 都知道进度文件长什么样、怎么读写才不会打架。",
+      "status": "done",
+      "is_new": false,
+      "owner_ai": "Antigravity",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:50:00+08:00",
+      "updated_at": "2026-12-06T14:55:00+08:00"
+    },
+    {
+      "id": "M2",
+      "parent_id": "M1",
+      "track": "main",
+      "title": "搭建核心引擎与命令行",
+      "purpose": "做一个专门管账的小管家，负责安全地记录和修改每个任务的状态灯，防止两个 AI 同时改文件把数据写坏。",
+      "status": "in_progress",
+      "is_new": false,
+      "owner_ai": "Codex",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:00+08:00",
+      "updated_at": "2026-12-06T14:56:00+08:00"
+    },
+    {
+      "id": "B1",
+      "parent_id": "M2",
+      "track": "branch",
+      "title": "实现文件锁与原子保存",
+      "purpose": "给进度文件装一把“排队锁”，同一时间只允许一个 AI 往里写，避免写到一半断电或冲突导致文件损坏。",
+      "status": "in_progress",
+      "is_new": true,
+      "owner_ai": "Codex",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:30+08:00",
+      "updated_at": "2026-12-06T14:56:00+08:00"
+    },
+    {
+      "id": "B2",
+      "parent_id": "M2",
+      "track": "branch",
+      "title": "本地实时推送服务（SSE）",
+      "purpose": "在后台开一条自动传话通道，只要任意 AI 改了进度灯，你打开的网页 1 秒内就会自己刷新亮灯，不用手动按 F5。",
+      "status": "todo",
+      "is_new": true,
+      "owner_ai": "Codex",
+      "issue_note": "",
+      "order": 2,
+      "created_at": "2026-12-06T14:55:40+08:00",
+      "updated_at": "2026-12-06T14:55:40+08:00"
+    },
+    {
+      "id": "M3",
+      "parent_id": "M2",
+      "track": "main",
+      "title": "绘制交互式脑图流程树界面",
+      "purpose": "做出你看到的这个可视化看板，用红黄绿灰四色灯、NEW 徽标和大白话目的，让你一眼把控全局进度。",
+      "status": "done",
+      "is_new": false,
+      "owner_ai": "Antigravity",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:00+08:00",
+      "updated_at": "2026-12-06T14:56:00+08:00"
+    },
+    {
+      "id": "B3",
+      "parent_id": "M3",
+      "track": "branch",
+      "title": "支持横/纵切换与缩放拖拽",
+      "purpose": "项目做大、分支变多时，能像看地图一样随意放大缩小拖动，还能一键跳回正在进行的黄灯任务。",
+      "status": "done",
+      "is_new": false,
+      "owner_ai": "Antigravity",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:10+08:00",
+      "updated_at": "2026-12-06T14:56:00+08:00"
+    },
+    {
+      "id": "B4",
+      "parent_id": "M3",
+      "track": "branch",
+      "title": "确认外部文档同步权限",
+      "purpose": "把项目方案文档同步到外部知识库，方便以后随时回查；目前沙盒权限拦截了写入，待收尾时人工确认放行。",
+      "status": "blocked",
+      "is_new": true,
+      "owner_ai": "Human",
+      "issue_note": "沙盒模式下无法直接写入外部知识库目录，需在收尾阶段人工确认一次同步授权。",
+      "order": 2,
+      "created_at": "2026-12-06T14:55:50+08:00",
+      "updated_at": "2026-12-06T14:56:00+08:00"
+    },
+    {
+      "id": "M4",
+      "parent_id": "M3",
+      "track": "main",
+      "title": "前后端联调与全流程实测",
+      "purpose": "把 Codex 写的后台管家和 Antigravity 画的看板接通，模拟两个 AI 同时改灯、加分支，确认完全不出错。",
+      "status": "todo",
+      "is_new": false,
+      "owner_ai": "Antigravity",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:00+08:00",
+      "updated_at": "2026-12-06T14:55:00+08:00"
+    },
+    {
+      "id": "M5",
+      "parent_id": "M4",
+      "track": "main",
+      "title": "封装为多 AI 共享 Skill 正式启用",
+      "purpose": "把这套流程树工具放进桌面共享 Skills 目录，以后你开任何新项目，所有 AI 都能自动用它汇报进度。",
+      "status": "todo",
+      "is_new": false,
+      "owner_ai": "Human",
+      "issue_note": "",
+      "order": 1,
+      "created_at": "2026-12-06T14:55:00+08:00",
+      "updated_at": "2026-12-06T14:55:00+08:00"
+    }
+  ],
+  "history": [
+    {
+      "time": "2026-12-06T14:55:00+08:00",
+      "actor": "Antigravity",
+      "action": "status_change",
+      "node_id": "M1",
+      "detail": "in_progress -> done（完成 SPEC.md 数据协议）"
+    },
+    {
+      "time": "2026-12-06T14:55:30+08:00",
+      "actor": "Codex",
+      "action": "add_node",
+      "node_id": "B1",
+      "detail": "新增分支：实现文件锁与原子保存 [NEW]"
+    },
+    {
+      "time": "2026-12-06T14:55:50+08:00",
+      "actor": "Antigravity",
+      "action": "status_change",
+      "node_id": "B4",
+      "detail": "todo -> blocked（保留问题：等待外部文档同步放行）"
+    },
+    {
+      "time": "2026-12-06T14:56:00+08:00",
+      "actor": "Antigravity",
+      "action": "status_change",
+      "node_id": "M3",
+      "detail": "in_progress -> done（完成单页交互式脑图看板）"
+    }
+  ]
+}

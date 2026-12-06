@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlowTree · 多 AI 协作流程树看板</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --bg-dot: #dfe3ea;
+    --surface: #ffffff;
+    --surface-subtle: #f8f9fb;
+    --border: #e3e7ef;
+    --border-strong: #cdd4e0;
+    --text: #141923;
+    --text-secondary: #4e5969;
+    --text-muted: #86909c;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.14);
+
+    /* 四色状态灯 */
+    --green: #16a34a;
+    --green-glow: rgba(22, 163, 74, 0.35);
+    --green-soft: rgba(22, 163, 74, 0.10);
+
+    --amber: #f59e0b;
+    --amber-glow: rgba(245, 158, 11, 0.48);
+    --amber-soft: rgba(245, 158, 11, 0.12);
+
+    --red: #ef4444;
+    --red-glow: rgba(239, 68, 68, 0.42);
+    --red-soft: rgba(239, 68, 68, 0.10);
+
+    --gray: #9ca3af;
+    --gray-soft: rgba(156, 163, 175, 0.14);
+
+    --new-bg: #4f46e5;
+    --new-glow: rgba(79, 70, 229, 0.35);
+
+    --main-line: #334155;
+    --branch-line: #94a3b8;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0d1117;
+    --bg-dot: #1f2733;
+    --surface: #161b22;
+    --surface-subtle: #1c222b;
+    --border: #2a3240;
+    --border-strong: #3c4759;
+    --text: #eef2f6;
+    --text-secondary: #a8b3c4;
+    --text-muted: #707d91;
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+
+    --green: #22c55e;
+    --green-glow: rgba(34, 197, 94, 0.48);
+    --green-soft: rgba(34, 197, 94, 0.15);
+
+    --amber: #fbbf24;
+    --amber-glow: rgba(251, 191, 36, 0.55);
+    --amber-soft: rgba(251, 191, 36, 0.16);
+
+    --red: #f87171;
+    --red-glow: rgba(248, 113, 113, 0.5);
+    --red-soft: rgba(248, 113, 113, 0.15);
+
+    --gray: #6b7280;
+    --gray-soft: rgba(107, 114, 128, 0.22);
+
+    --new-bg: #6366f1;
+    --new-glow: rgba(99, 102, 241, 0.5);
+
+    --main-line: #94a3b8;
+    --branch-line: #475569;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 顶部指挥栏 */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    gap: 14px;
+    z-index: 30;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .logo-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
+  }
+
+  .project-meta {
+    min-width: 0;
+  }
+
+  .project-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .project-title {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .conn-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .conn-pill.demo {
+    background: var(--amber-soft);
+    color: #b45309;
+  }
+  [data-theme="dark"] .conn-pill.demo { color: var(--amber); }
+
+  .conn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .project-goal {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+    max-width: 520px;
+  }
+
+  /* 中间四色状态灯计数器 */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    user-select: none;
+  }
+  .stat-chip:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .stat-chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .stat-count {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* 物理质感 LED 指示灯 */
+  .led {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+    position: relative;
+  }
+  .led.done {
+    background: radial-gradient(circle at 35% 35%, #86efac, var(--green));
+    box-shadow: 0 0 8px var(--green-glow);
+  }
+  .led.in_progress {
+    background: radial-gradient(circle at 35% 35%, #fef08a, var(--amber));
+    box-shadow: 0 0 10px var(--amber-glow);
+    animation: pulse-amber 1.8s infinite ease-in-out;
+  }
+  .led.blocked {
+    background: radial-gradient(circle at 35% 35%, #fca5a5, var(--red));
+    box-shadow: 0 0 9px var(--red-glow);
+  }
+  .led.todo {
+    background: var(--gray);
+    opacity: 0.45;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  @keyframes pulse-amber {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55), 0 0 10px var(--amber-glow); }
+    50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0), 0 0 14px var(--amber-glow); }
+  }
+
+  /* 顶栏右侧操作按钮 */
+  .actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+  .btn-danger {
+    color: var(--red);
+    border-color: rgba(239, 68, 68, 0.35);
+    background: var(--red-soft);
+  }
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.18);
+  }
+  .btn-new-ack {
+    background: rgba(79, 70, 229, 0.10);
+    color: var(--new-bg);
+    border-color: rgba(79, 70, 229, 0.3);
+  }
+  .btn-new-ack:hover {
+    background: rgba(79, 70, 229, 0.18);
+  }
+
+  /* 进度条细线 */
+  .progress-rail {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--border);
+    z-index: 29;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), #34d399);
+    width: 0%;
+    transition: width 0.35s ease;
+  }
+
+  /* 画布区域 */
+  .viewport {
+    position: fixed;
+    top: 67px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    cursor: grab;
+    background-image: radial-gradient(var(--bg-dot) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  .viewport.grabbing { cursor: grabbing; }
+
+  .stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  svg.edges-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .nodes-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /* 任务节点卡片 */
+  .node-card {
+    position: absolute;
+    width: 284px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px 12px;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+    user-select: none;
+  }
+  .node-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--border-strong);
+  }
+  .node-card.selected {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-lg);
+  }
+  .node-card.dimmed {
+    opacity: 0.24;
+  }
+
+  /* 主线 vs 分支视觉区分 */
+  .node-card.track-main {
+    border-left: 4px solid var(--main-line);
+  }
+  .node-card.track-branch {
+    border-left: 4px solid var(--branch-line);
+  }
+
+  /* 四色状态卡片增强 */
+  .node-card.status-done {
+    border-left-color: var(--green);
+  }
+  .node-card.status-in_progress {
+    border-color: rgba(245, 158, 11, 0.55);
+    border-left: 4px solid var(--amber);
+    box-shadow: 0 0 0 3px var(--amber-soft), var(--shadow-md);
+  }
+  .node-card.status-blocked {
+    border-color: rgba(239, 68, 68, 0.6);
+    border-left: 4px solid var(--red);
+    box-shadow: 0 0 0 3px var(--red-soft), var(--shadow-md);
+  }
+  .node-card.status-todo {
+    border-left-color: var(--gray);
+    opacity: 0.88;
+  }
+  .node-card.status-todo:hover { opacity: 1; }
+
+  /* NEW 发光徽标 */
+  .new-badge {
+    position: absolute;
+    top: -10px;
+    right: 12px;
+    background: var(--new-bg);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: 0 3px 10px var(--new-glow);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 2;
+  }
+  .new-badge button {
+    border: none;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .new-badge button:hover { background: rgba(255, 255, 255, 0.4); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .card-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .node-id {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+  }
+
+  .track-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  .track-tag.main {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .track-tag.branch {
+    background: var(--gray-soft);
+    color: var(--text-secondary);
+  }
+
+  .ai-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .ai-antigravity { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+  .ai-codex { background: rgba(16, 185, 129, 0.14); color: #059669; }
+  .ai-claude { background: rgba(245, 158, 11, 0.15); color: #b45309; }
+  .ai-human { background: rgba(100, 116, 139, 0.15); color: #475569; }
+  .ai-other { background: var(--gray-soft); color: var(--text-secondary); }
+  [data-theme="dark"] .ai-antigravity { color: #a5b4fc; }
+  [data-theme="dark"] .ai-codex { color: #6ee7b7; }
+  [data-theme="dark"] .ai-claude { color: #fcd34d; }
+  [data-theme="dark"] .ai-human { color: #cbd5e1; }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  /* 初学者大白话目的框 */
+  .purpose-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+  .purpose-label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-right: 5px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  /* 红灯保留问题胶囊 */
+  .issue-box {
+    margin-top: 8px;
+    background: var(--red-soft);
+    border: 1px solid rgba(239, 68, 68, 0.32);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: var(--red);
+  }
+  .issue-box strong { font-weight: 700; }
+
+  .card-footer {
+    margin-top: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .status-text {
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .status-text.done { color: var(--green); }
+  .status-text.in_progress { color: #d97706; }
+  [data-theme="dark"] .status-text.in_progress { color: var(--amber); }
+  .status-text.blocked { color: var(--red); }
+  .status-text.todo { color: var(--text-muted); }
+
+  .quick-add-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+  }
+  .node-card:hover .quick-add-btn { opacity: 1; }
+  .quick-add-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* 左下角图例 */
+  .legend-card {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 13px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    z-index: 20;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 右下角画布控制条 */
+  .zoom-controls {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    z-index: 20;
+  }
+  .zoom-btn {
+    height: 30px;
+    min-width: 30px;
+    padding: 0 8px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .zoom-btn:hover { background: var(--surface-subtle); }
+  .zoom-val {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    min-width: 42px;
+    text-align: center;
+  }
+
+  /* 右侧详情与编辑抽屉 */
+  .drawer {
+    position: fixed;
+    top: 67px;
+    right: 0;
+    bottom: 0;
+    width: 380px;
+    max-width: 92vw;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-header {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .drawer-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .drawer-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .input, .textarea, .select {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .input:focus, .textarea:focus, .select:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  .textarea {
+    resize: vertical;
+    min-height: 76px;
+    line-height: 1.5;
+  }
+
+  /* 四色灯大切换器 */
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .status-opt {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+  }
+  .status-opt:hover { border-color: var(--border-strong); }
+  .status-opt.active[data-st="done"] { border-color: var(--green); background: var(--green-soft); }
+  .status-opt.active[data-st="in_progress"] { border-color: var(--amber); background: var(--amber-soft); }
+  .status-opt.active[data-st="blocked"] { border-color: var(--red); background: var(--red-soft); }
+  .status-opt.active[data-st="todo"] { border-color: var(--gray); background: var(--gray-soft); }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* 变更日志抽屉/列表 */
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-item {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .history-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  /* Toast 提示 */
+  .toast {
+    position: fixed;
+    top: 78px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: #111827;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 50;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 1080px) {
+    .project-goal { display: none; }
+    .legend-card { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-group">
+    <div class="logo-badge">FT</div>
+    <div class="project-meta">
+      <div class="project-title-row">
+        <span class="project-title" id="projectTitle">FlowTree 加载中…</span>
+        <span class="conn-pill" id="connPill"><span class="conn-dot"></span><span id="connText">连接中</span></span>
+      </div>
+      <div class="project-goal" id="projectGoal"></div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar">
+    <button class="stat-chip" data-filter="done" title="筛选已完成节点">
+      <span class="led done"></span>完成 <span class="stat-count" id="cntDone">0</span>
+    </button>
+    <button class="stat-chip" data-filter="in_progress" title="筛选进行中节点">
+      <span class="led in_progress"></span>进行中 <span class="stat-count" id="cntProg">0</span>
+    </button>
+    <button class="stat-chip" data-filter="blocked" title="筛选保留问题节点">
+      <span class="led blocked"></span>问题 <span class="stat-count" id="cntBlock">0</span>
+    </button>
+    <button class="stat-chip" data-filter="todo" title="筛选未开始节点">
+      <span class="led todo"></span>待办 <span class="stat-count" id="cntTodo">0</span>
+    </button>
+    <button class="stat-chip" data-filter="new" title="筛选新增 NEW 节点">
+      ✨ NEW <span class="stat-count" id="cntNew">0</span>
+    </button>
+  </div>
+
+  <div class="actions-bar">
+    <button class="btn btn-new-ack" id="btnAckAll" style="display:none" title="清除全部 NEW 提醒">✓ 全部已读</button>
+    <button class="btn btn-primary" id="btnAddRoot">+ 新增节点</button>
+    <button class="btn" id="btnLayout" title="切换横向脑图 / 纵向流程树">⇄ 纵向视图</button>
+    <button class="btn" id="btnHistory" title="查看进度变更记录">🕒 记录</button>
+    <button class="btn" id="btnImport" title="本地打开任意 flowtree.json">📂 打开JSON</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" />
+    <button class="btn" id="btnTheme" title="切换浅色/深色主题">🌙</button>
+  </div>
+</header>
+
+<div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="viewport" id="viewport">
+  <div class="stage" id="stage">
+    <svg class="edges-layer" id="edgesSvg"></svg>
+    <div class="nodes-layer" id="nodesLayer"></div>
+  </div>
+</main>
+
+<div class="legend-card">
+  <span class="legend-item"><span class="led done"></span>已完成</span>
+  <span class="legend-item"><span class="led in_progress"></span>进行中</span>
+  <span class="legend-item"><span class="led blocked"></span>保留问题</span>
+  <span class="legend-item"><span class="led todo"></span>未开始</span>
+  <span class="legend-item" style="color:var(--accent);font-weight:700;">━ 主线</span>
+  <span class="legend-item" style="color:var(--text-muted);">┄ 分支</span>
+</div>
+
+<div class="zoom-controls">
+  <button class="zoom-btn" id="btnFocusActive" title="一键居中到当前进行中的黄灯任务">🎯 定位黄灯</button>
+  <button class="zoom-btn" id="btnFit" title="适应全屏">⊡ 全览</button>
+  <button class="zoom-btn" id="btnZoomOut">−</button>
+  <span class="zoom-val" id="zoomVal">100%</span>
+  <button class="zoom-btn" id="btnZoomIn">+</button>
+</div>
+
+<!-- 节点详情/编辑抽屉 -->
+<aside class="drawer" id="nodeDrawer">
+  <div class="drawer-header">
+    <span class="drawer-title" id="drawerTitle">节点详情</span>
+    <button class="btn" id="btnCloseDrawer">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="field-group">
+      <label class="field-label">当前状态灯</label>
+      <div class="status-grid" id="statusGrid">
+        <button type="button" class="status-opt" data-st="done"><span class="led done"></span>已完成（绿灯）</button>
+        <button type="button" class="status-opt" data-st="in_progress"><span class="led in_progress"></span>进行中（黄灯）</button>
+        <button type="button" class="status-opt" data-st="blocked"><span class="led blocked"></span>保留问题（红灯）</button>
+        <button type="button" class="status-opt" data-st="todo"><span class="led todo"></span>未开始（灰灯）</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">任务名称</label>
+      <input class="input" id="fTitle" placeholder="简短清晰的任务标题" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">大白话目的说明 <span class="field-hint">（初学者一眼能懂）</span></label>
+      <textarea class="textarea" id="fPurpose" placeholder="用 1~2 句大白话说明这一步到底在干嘛、为什么要做"></textarea>
+    </div>
+
+    <div class="row-2">
+      <div class="field-group">
+        <label class="field-label">主线 / 分支</label>
+        <select class="select" id="fTrack">
+          <option value="main">主线任务 (Main)</option>
+          <option value="branch">分支任务 (Branch)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">负责 AI / 成员</label>
+        <input class="input" id="fOwner" placeholder="如 Antigravity / Codex" />
+      </div>
+    </div>
+
+    <div class="field-group" id="parentFieldGroup">
+      <label class="field-label">挂载父节点</label>
+      <select class="select" id="fParent"></select>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">保留问题 / 卡点说明 <span class="field-hint">（亮红灯时展示）</span></label>
+      <textarea class="textarea" id="fIssue" style="min-height:60px" placeholder="如有阻塞、待确认事项或遗留 Bug，写在这里"></textarea>
+    </div>
+
+    <div class="field-group" id="nodeMetaInfo" style="font-size:11.5px;color:var(--text-muted);display:none;"></div>
+  </div>
+  <div class="drawer-footer">
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-danger" id="btnDeleteNode" style="display:none">删除</button>
+      <button class="btn" id="btnAddChildFromDrawer" style="display:none">+ 加子节点</button>
+    </div>
+    <button class="btn btn-primary" id="btnSaveNode">保存修改</button>
+  </div>
+</aside>
+
+<!-- 变更日志抽屉 -->
+<aside class="drawer" id="historyDrawer">
+  <div class="drawer-header">
+    <span class="drawer-title">🕒 进度变更时间线</span>
+    <button class="btn" id="btnCloseHistory">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="history-list" id="historyList"></div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ===== 内置演示数据（当无后端直接打开 HTML 时自动启用） =====
+  const DEMO_DATA = {
+    schema_version: "1.0",
+    project_name: "FlowTree 多 AI 协作流程树插件（演示模式）",
+    project_goal: "做一个像脑图一样的进度看板，让多个 AI 一起开发时，随时一眼看清主线、分支、亮什么灯、以及每一步在干嘛。",
+    updated_at: new Date().toISOString(),
+    nodes: [
+      { id: "M1", parent_id: null, track: "main", title: "定好统一图纸（数据协议）", purpose: "就像盖房子前先画好施工图，让 Antigravity 和 Codex 都知道进度文件长什么样、怎么读写才不会打架。", status: "done", is_new: false, owner_ai: "Antigravity", issue_note: "", order: 1, created_at: "2026-12-06T14:50:00+08:00", updated_at: "2026-12-06T14:55:00+08:00" },
+      { id: "M2", parent_id: "M1", track: "main", title: "搭建核心引擎与命令行", purpose: "做一个专门管账的小管家，负责安全地记录和修改每个任务的状态灯，防止两个 AI 同时改文件把数据写坏。", status: "in_progress", is_new: false, owner_ai: "Codex", issue_note: "", order: 1, created_at: "2026-12-06T14:55:00+08:00", updated_at: "2026-12-06T14:56:00+08:00" },
+      { id: "B1", parent_id: "M2", track: "branch", title: "实现文件锁与原子保存", purpose: "给进度文件装一把“排队锁”，同一时间只允许一个 AI 往里写，避免写到一半冲突导致文件损坏。", status: "in_progress", is_new: true, owner_ai: "Codex", issue_note: "", order: 1, created_at: "2026-12-06T14:55:30+08:00", updated_at: "2026-12-06T14:56:00+08:00" },
+      { id: "B2", parent_id: "M2", track: "branch", title: "本地实时推送服务（SSE）", purpose: "在后台开一条自动传话通道，只要任意 AI 改了进度灯，你打开的网页 1 秒内就会自己刷新亮灯。", status: "todo", is_new: true, owner_ai: "Codex", issue_note: "", order: 2, created_at: "2026-12-06T14:55:40+08:00", updated_at: "2026-12-06T14:55:40+08:00" },
+      { id: "M3", parent_id: "M2", track: "main", title: "绘制交互式脑图流程树界面", purpose: "做出你看到的这个可视化看板，用红黄绿灰四色灯、NEW 徽标和大白话目的，让你一眼把控全局进度。", status: "done", is_new: false, owner_ai: "Antigravity", issue_note: "", order: 1, created_at: "2026-12-06T14:55:00+08:00", updated_at: "2026-12-06T14:56:00+08:00" },
+      { id: "B3", parent_id: "M3", track: "branch", title: "横/纵切换与缩放拖拽", purpose: "项目做大、分支变多时，能像看地图一样随意放大缩小拖动，还能一键跳回正在进行的黄灯任务。", status: "done", is_new: false, owner_ai: "Antigravity", issue_note: "", order: 1, created_at: "2026-12-06T14:55:10+08:00", updated_at: "2026-12-06T14:56:00+08:00" },
+      { id: "B4", parent_id: "M3", track: "branch", title: "确认外部文档同步权限", purpose: "把项目方案文档同步到外部知识库，方便以后随时回查；目前待收尾时人工确认放行。", status: "blocked", is_new: true, owner_ai: "Human", issue_note: "沙盒模式下无法直接写入外部知识库目录，收尾联调时人工确认一次同步即可。", order: 2, created_at: "2026-12-06T14:55:50+08:00", updated_at: "2026-12-06T14:56:00+08:00" },
+      { id: "M4", parent_id: "M3", track: "main", title: "前后端联调与全流程实测", purpose: "把 Codex 写的后台管家和 Antigravity 画的看板接通，模拟两个 AI 同时改灯、加分支，确认完全不出错。", status: "todo", is_new: false, owner_ai: "Antigravity", issue_note: "", order: 1, created_at: "2026-12-06T14:55:00+08:00", updated_at: "2026-12-06T14:55:00+08:00" }
+    ],
+    history: [
+      { time: "2026-12-06T14:56:00+08:00", actor: "Antigravity", action: "status_change", node_id: "M3", detail: "in_progress -> done（完成单页交互式脑图看板）" },
+      { time: "2026-12-06T14:55:50+08:00", actor: "Antigravity", action: "status_change", node_id: "B4", detail: "todo -> blocked（保留问题：等待外部文档同步放行）" },
+      { time: "2026-12-06T14:55:30+08:00", actor: "Codex", action: "add_node", node_id: "B1", detail: "新增分支：实现文件锁与原子保存 [NEW]" }
+    ]
+  };
+
+  // ===== 状态管理 =====
+  const state = {
+    tree: null,
+    isLive: false,
+    layout: "horizontal", // horizontal | vertical
+    filter: null,         // null | done | in_progress | blocked | todo | new
+    selectedId: null,
+    drawerMode: "edit",   // edit | create
+    draftStatus: "todo",
+    scale: 1,
+    tx: 60,
+    ty: 60,
+    positions: new Map(), // id -> {x, y, w, h}
+    hasInitialFit: false
+  };
+
+  const STATUS_META = {
+    done: { label: "已完成", dot: "done" },
+    in_progress: { label: "进行中", dot: "in_progress" },
+    blocked: { label: "保留问题", dot: "blocked" },
+    todo: { label: "未开始", dot: "todo" }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const viewport = $("viewport");
+  const stage = $("stage");
+  const nodesLayer = $("nodesLayer");
+  const edgesSvg = $("edgesSvg");
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function aiClass(name) {
+    const n = (name || "").toLowerCase();
+    if (n.includes("antigravity")) return "ai-antigravity";
+    if (n.includes("codex")) return "ai-codex";
+    if (n.includes("claude")) return "ai-claude";
+    if (n.includes("human") || n.includes("人")) return "ai-human";
+    return "ai-other";
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    return iso.replace("T", " ").slice(0, 16);
+  }
+
+  // ===== 树布局计算（先挂载测量真实高度，零重叠） =====
+  function buildForest(nodes) {
+    const map = new Map();
+    nodes.forEach((n) => map.set(n.id, { ...n, children: [] }));
+    const roots = [];
+    map.forEach((item) => {
+      if (item.parent_id && map.has(item.parent_id) && item.parent_id !== item.id) {
+        map.get(item.parent_id).children.push(item);
+      } else {
+        roots.push(item);
+      }
+    });
+    const sortFn = (a, b) => {
+      // 主线优先排在中间/前面，其次按 order 和 created_at
+      if (a.track !== b.track) return a.track === "main" ? -1 : 1;
+      const oa = a.order ?? 9999;
+      const ob = b.order ?? 9999;
+      if (oa !== ob) return oa - ob;
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    };
+    roots.sort(sortFn);
+    map.forEach((item) => item.children.sort(sortFn));
+    return { roots, map };
+  }
+
+  function renderTree() {
+    if (!state.tree) return;
+    const nodes = state.tree.nodes || [];
+
+    // 更新顶栏信息与统计
+    $("projectTitle").textContent = state.tree.project_name || "未命名项目";
+    $("projectGoal").textContent = state.tree.project_goal || "";
+
+    let cDone = 0, cProg = 0, cBlock = 0, cTodo = 0, cNew = 0;
+    nodes.forEach((n) => {
+      if (n.status === "done") cDone++;
+      else if (n.status === "in_progress") cProg++;
+      else if (n.status === "blocked") cBlock++;
+      else cTodo++;
+      if (n.is_new) cNew++;
+    });
+    $("cntDone").textContent = cDone;
+    $("cntProg").textContent = cProg;
+    $("cntBlock").textContent = cBlock;
+    $("cntTodo").textContent = cTodo;
+    $("cntNew").textContent = cNew;
+    $("btnAckAll").style.display = cNew > 0 ? "inline-flex" : "none";
+
+    const pct = nodes.length ? Math.round((cDone / nodes.length) * 100) : 0;
+    $("progressFill").style.width = pct + "%";
+
+    // 第一阶段：创建卡片 DOM 并测量真实宽高
+    nodesLayer.innerHTML = "";
+    const cardEls = new Map();
+    const CARD_W = 284;
+
+    nodes.forEach((n) => {
+      const el = document.createElement("div");
+      const dimmed = state.filter && (
+        state.filter === "new" ? !n.is_new : n.status !== state.filter
+      );
+      el.className = [
+        "node-card",
+        `track-${n.track || "branch"}`,
+        `status-${n.status || "todo"}`,
+        state.selectedId === n.id ? "selected" : "",
+        dimmed ? "dimmed" : ""
+      ].filter(Boolean).join(" ");
+      el.dataset.id = n.id;
+
+      const st = STATUS_META[n.status] || STATUS_META.todo;
+      const newHtml = n.is_new
+        ? `<div class="new-badge">NEW <button type="button" data-ack="${escapeHtml(n.id)}" title="标为已读">×</button></div>`
+        : "";
+      const aiHtml = n.owner_ai
+        ? `<span class="ai-badge ${aiClass(n.owner_ai)}">${escapeHtml(n.owner_ai)}</span>`
+        : "";
+      const issueHtml = n.issue_note
+        ? `<div class="issue-box"><strong>保留问题：</strong>${escapeHtml(n.issue_note)}</div>`
+        : "";
+
+      el.innerHTML = `
+        ${newHtml}
+        <div class="card-header">
+          <div class="card-meta-left">
+            <span class="led ${st.dot}"></span>
+            <span class="node-id">${escapeHtml(n.id)}</span>
+            <span class="track-tag ${n.track === "main" ? "main" : "branch"}">${n.track === "main" ? "主线" : "分支"}</span>
+          </div>
+          ${aiHtml}
+        </div>
+        <div class="card-title">${escapeHtml(n.title)}</div>
+        <div class="purpose-box"><span class="purpose-label">目的</span>${escapeHtml(n.purpose || "待补充目的说明")}</div>
+        ${issueHtml}
+        <div class="card-footer">
+          <span class="status-text ${st.dot}">${st.label}</span>
+          <button type="button" class="quick-add-btn" data-add-child="${escapeHtml(n.id)}">+ 子任务</button>
+        </div>
+      `;
+
+      el.addEventListener("click", (e) => {
+        const ackBtn = e.target.closest("[data-ack]");
+        if (ackBtn) {
+          e.stopPropagation();
+          ackNewNodes([ackBtn.dataset.ack]);
+          return;
+        }
+        const addBtn = e.target.closest("[data-add-child]");
+        if (addBtn) {
+          e.stopPropagation();
+          openCreateDrawer(addBtn.dataset.addChild);
+          return;
+        }
+        openEditDrawer(n.id);
+      });
+
+      nodesLayer.appendChild(el);
+      cardEls.set(n.id, el);
+    });
+
+    // 测量真实高度
+    const sizes = new Map();
+    cardEls.forEach((el, id) => {
+      sizes.set(id, { w: CARD_W, h: Math.max(120, el.offsetHeight) });
+    });
+
+    // 第二阶段：递归计算树坐标
+    const { roots, map } = buildForest(nodes);
+    const pos = new Map();
+
+    if (state.layout === "horizontal") {
+      const COL_GAP = 86;
+      const ROW_GAP = 30;
+
+      function measureH(node) {
+        const selfH = sizes.get(node.id).h;
+        if (!node.children.length) {
+          node._subH = selfH;
+          return selfH;
+        }
+        let sum = 0;
+        node.children.forEach((c, idx) => {
+          sum += measureH(c);
+          if (idx > 0) sum += ROW_GAP;
+        });
+        node._subH = Math.max(selfH, sum);
+        return node._subH;
+      }
+
+      function placeH(node, x, topY) {
+        const sz = sizes.get(node.id);
+        const y = topY + (node._subH - sz.h) / 2;
+        pos.set(node.id, { x, y, w: sz.w, h: sz.h });
+        let curY = topY;
+        const childTotal = node.children.reduce((acc, c, i) => acc + c._subH + (i ? ROW_GAP : 0), 0);
+        if (childTotal < node._subH) curY += (node._subH - childTotal) / 2;
+        node.children.forEach((c) => {
+          placeH(c, x + sz.w + COL_GAP, curY);
+          curY += c._subH + ROW_GAP;
+        });
+      }
+
+      let curRootY = 40;
+      roots.forEach((r) => {
+        measureH(r);
+        placeH(r, 40, curRootY);
+        curRootY += r._subH + 64;
+      });
+    } else {
+      const COL_GAP = 36;
+      const ROW_GAP = 76;
+
+      function measureW(node) {
+        const selfW = sizes.get(node.id).w;
+        if (!node.children.length) {
+          node._subW = selfW;
+          return selfW;
+        }
+        let sum = 0;
+        node.children.forEach((c, idx) => {
+          sum += measureW(c);
+          if (idx > 0) sum += COL_GAP;
+        });
+        node._subW = Math.max(selfW, sum);
+        return node._subW;
+      }
+
+      function placeV(node, leftX, y) {
+        const sz = sizes.get(node.id);
+        const x = leftX + (node._subW - sz.w) / 2;
+        pos.set(node.id, { x, y, w: sz.w, h: sz.h });
+        let curX = leftX;
+        const childTotal = node.children.reduce((acc, c, i) => acc + c._subW + (i ? COL_GAP : 0), 0);
+        if (childTotal < node._subW) curX += (node._subW - childTotal) / 2;
+        node.children.forEach((c) => {
+          placeV(c, curX, y + sz.h + ROW_GAP);
+          curX += c._subW + COL_GAP;
+        });
+      }
+
+      let curRootX = 40;
+      roots.forEach((r) => {
+        measureW(r);
+        placeV(r, curRootX, 40);
+        curRootX += r._subW + 80;
+      });
+    }
+
+    state.positions = pos;
+
+    // 应用坐标
+    pos.forEach((p, id) => {
+      const el = cardEls.get(id);
+      if (el) {
+        el.style.left = p.x + "px";
+        el.style.top = p.y + "px";
+      }
+    });
+
+    // 第三阶段：绘制 SVG 贝塞尔连线
+    let svgPaths = "";
+    nodes.forEach((n) => {
+      if (!n.parent_id || !pos.has(n.parent_id) || !pos.has(n.id)) return;
+      const p1 = pos.get(n.parent_id);
+      const p2 = pos.get(n.id);
+      const isMain = n.track === "main";
+      let d = "";
+
+      if (state.layout === "horizontal") {
+        const x1 = p1.x + p1.w;
+        const y1 = p1.y + p1.h / 2;
+        const x2 = p2.x;
+        const y2 = p2.y + p2.h / 2;
+        const mx = (x1 + x2) / 2;
+        d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+      } else {
+        const x1 = p1.x + p1.w / 2;
+        const y1 = p1.y + p1.h;
+        const x2 = p2.x + p2.w / 2;
+        const y2 = p2.y;
+        const my = (y1 + y2) / 2;
+        d = `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+      }
+
+      const stroke = isMain
+        ? (n.status === "done" ? "var(--green)" : n.status === "in_progress" ? "var(--amber)" : n.status === "blocked" ? "var(--red)" : "var(--main-line)")
+        : "var(--branch-line)";
+      const width = isMain ? 3 : 2;
+      const dash = isMain ? "" : 'stroke-dasharray="6 4"';
+      svgPaths += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} stroke-linecap="round" opacity="${isMain ? 0.88 : 0.72}" />`;
+    });
+    edgesSvg.innerHTML = svgPaths;
+
+    renderHistory();
+
+    if (!state.hasInitialFit && nodes.length) {
+      state.hasInitialFit = true;
+      fitToView();
+    }
+  }
+
+  function renderHistory() {
+    const list = $("historyList");
+    const items = [...(state.tree?.history || [])].reverse();
+    if (!items.length) {
+      list.innerHTML = `<div style="color:var(--text-muted);font-size:12.5px;text-align:center;padding:24px 0;">暂无变更记录</div>`;
+      return;
+    }
+    list.innerHTML = items.map((h) => `
+      <div class="history-item">
+        <div class="history-top">
+          <span><strong>${escapeHtml(h.actor || "System")}</strong> · ${escapeHtml(h.node_id || "")}</span>
+          <span>${escapeHtml(formatTime(h.time))}</span>
+        </div>
+        <div>${escapeHtml(h.detail || h.action)}</div>
+      </div>
+    `).join("");
+  }
+
+  // ===== 画布缩放、拖拽、自适应与定位 =====
+  function applyTransform() {
+    stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+    $("zoomVal").textContent = Math.round(state.scale * 100) + "%";
+  }
+
+  function fitToView() {
+    if (!state.positions.size) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    state.positions.forEach((p) => {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + p.w);
+      maxY = Math.max(maxY, p.y + p.h);
+    });
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    const bw = maxX - minX + 120;
+    const bh = maxY - minY + 140;
+    const scale = Math.min(1.05, Math.max(0.35, Math.min(vw / bw, vh / bh)));
+    state.scale = scale;
+    state.tx = (vw - (maxX - minX) * scale) / 2 - minX * scale;
+    state.ty = (vh - (maxY - minY) * scale) / 2 - minY * scale;
+    applyTransform();
+  }
+
+  function focusActiveNode() {
+    const active = (state.tree?.nodes || []).find((n) => n.status === "in_progress")
+      || (state.tree?.nodes || []).find((n) => n.status === "blocked");
+    if (!active || !state.positions.has(active.id)) {
+      showToast("当前没有亮黄灯或红灯的任务");
+      return;
+    }
+    const p = state.positions.get(active.id);
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    state.scale = 1;
+    state.tx = vw / 2 - (p.x + p.w / 2);
+    state.ty = vh / 2 - (p.y + p.h / 2);
+    applyTransform();
+    showToast(`已定位到：${active.id} ${active.title}`);
+  }
+
+  // 鼠标拖拽画布
+  let dragging = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
+  viewport.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".node-card")) return;
+    dragging = true;
+    viewport.classList.add("grabbing");
+    startX = e.clientX; startY = e.clientY;
+    startTx = state.tx; startTy = state.ty;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    state.tx = startTx + (e.clientX - startX);
+    state.ty = startTy + (e.clientY - startY);
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => {
+    dragging = false;
+    viewport.classList.remove("grabbing");
+  });
+
+  // 滚轮缩放
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    const nextScale = Math.min(2, Math.max(0.3, state.scale * factor));
+    state.tx = mx - (mx - state.tx) * (nextScale / state.scale);
+    state.ty = my - (my - state.ty) * (nextScale / state.scale);
+    state.scale = nextScale;
+    applyTransform();
+  }, { passive: false });
+
+  // ===== 抽屉交互与数据保存 =====
+  function fillParentOptions(excludeId) {
+    const sel = $("fParent");
+    const opts = [`<option value="">（无父节点 · 设为根节点）</option>`];
+    (state.tree?.nodes || []).forEach((n) => {
+      if (n.id === excludeId) return;
+      opts.push(`<option value="${escapeHtml(n.id)}">${escapeHtml(n.id)} · ${escapeHtml(n.title)}</option>`);
+    });
+    sel.innerHTML = opts.join("");
+  }
+
+  function setStatusPicker(st) {
+    state.draftStatus = st;
+    document.querySelectorAll("#statusGrid .status-opt").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.st === st);
+    });
+  }
+
+  function openEditDrawer(id) {
+    const node = (state.tree?.nodes || []).find((n) => n.id === id);
+    if (!node) return;
+    state.selectedId = id;
+    state.drawerMode = "edit";
+    $("drawerTitle").textContent = `编辑节点 · ${node.id}`;
+    fillParentOptions(id);
+    setStatusPicker(node.status || "todo");
+    $("fTitle").value = node.title || "";
+    $("fPurpose").value = node.purpose || "";
+    $("fTrack").value = node.track || "branch";
+    $("fOwner").value = node.owner_ai || "";
+    $("fParent").value = node.parent_id || "";
+    $("fIssue").value = node.issue_note || "";
+    $("nodeMetaInfo").style.display = "block";
+    $("nodeMetaInfo").textContent = `创建：${formatTime(node.created_at)} ｜ 更新：${formatTime(node.updated_at)}`;
+    $("btnDeleteNode").style.display = "inline-flex";
+    $("btnAddChildFromDrawer").style.display = "inline-flex";
+    $("historyDrawer").classList.remove("open");
+    $("nodeDrawer").classList.add("open");
+    renderTree();
+  }
+
+  function openCreateDrawer(parentId) {
+    state.selectedId = null;
+    state.drawerMode = "create";
+    $("drawerTitle").textContent = parentId ? `在 ${parentId} 下新增子节点` : "新增任务节点";
+    fillParentOptions(null);
+    setStatusPicker("todo");
+    $("fTitle").value = "";
+    $("fPurpose").value = "";
+    $("fTrack").value = parentId ? "branch" : "main";
+    $("fOwner").value = "Human";
+    $("fParent").value = parentId || "";
+    $("fIssue").value = "";
+    $("nodeMetaInfo").style.display = "none";
+    $("btnDeleteNode").style.display = "none";
+    $("btnAddChildFromDrawer").style.display = "none";
+    $("historyDrawer").classList.remove("open");
+    $("nodeDrawer").classList.add("open");
+    $("fTitle").focus();
+  }
+
+  function closeDrawers() {
+    $("nodeDrawer").classList.remove("open");
+    $("historyDrawer").classList.remove("open");
+    state.selectedId = null;
+    renderTree();
+  }
+
+  async function saveNode() {
+    const title = $("fTitle").value.trim();
+    const purpose = $("fPurpose").value.trim();
+    if (!title) { showToast("请填写任务名称"); return; }
+    if (!purpose) { showToast("请用大白话填写这一步的目的"); return; }
+
+    const payload = {
+      title,
+      purpose,
+      status: state.draftStatus,
+      track: $("fTrack").value,
+      owner_ai: $("fOwner").value.trim(),
+      parent_id: $("fParent").value || null,
+      issue_note: $("fIssue").value.trim()
+    };
+
+    if (state.isLive) {
+      try {
+        const url = state.drawerMode === "create"
+          ? "/api/nodes"
+          : `/api/nodes/${encodeURIComponent(state.selectedId)}`;
+        const method = state.drawerMode === "create" ? "POST" : "PATCH";
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `HTTP ${res.status}`);
+        }
+        await fetchTree();
+        showToast(state.drawerMode === "create" ? "已新增节点（带 NEW 提醒）" : "已保存修改");
+        closeDrawers();
+      } catch (e) {
+        showToast("保存失败：" + e.message);
+      }
+      return;
+    }
+
+    // 离线演示模式本地更新
+    const now = new Date().toISOString();
+    if (state.drawerMode === "create") {
+      const prefix = payload.track === "main" ? "M" : "B";
+      const existing = state.tree.nodes.filter((n) => n.id.startsWith(prefix)).length;
+      const newId = `${prefix}${existing + 1}`;
+      state.tree.nodes.push({
+        id: newId, ...payload, is_new: true, order: existing + 1, created_at: now, updated_at: now
+      });
+      state.tree.history.push({ time: now, actor: payload.owner_ai || "Human", action: "add_node", node_id: newId, detail: `新增节点：${title} [NEW]` });
+      showToast(`已新增 ${newId}（演示模式）`);
+    } else {
+      const target = state.tree.nodes.find((n) => n.id === state.selectedId);
+      if (target) {
+        const oldStatus = target.status;
+        Object.assign(target, payload, { updated_at: now });
+        state.tree.history.push({ time: now, actor: payload.owner_ai || "Human", action: "update", node_id: target.id, detail: oldStatus !== payload.status ? `${oldStatus} -> ${payload.status}` : `更新：${title}` });
+      }
+      showToast("已保存修改（演示模式）");
+    }
+    closeDrawers();
+  }
+
+  async function deleteCurrentNode() {
+    if (!state.selectedId) return;
+    const hasChild = state.tree.nodes.some((n) => n.parent_id === state.selectedId);
+    const msg = hasChild ? "该节点下还有子节点，确定一并级联删除吗？" : "确定删除这个任务节点吗？";
+    if (!confirm(msg)) return;
+
+    if (state.isLive) {
+      try {
+        const res = await fetch(`/api/nodes/${encodeURIComponent(state.selectedId)}?cascade=${hasChild ? "true" : "false"}`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchTree();
+        showToast("已删除节点");
+        closeDrawers();
+      } catch (e) {
+        showToast("删除失败：" + e.message);
+      }
+      return;
+    }
+
+    const toRemove = new Set([state.selectedId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      state.tree.nodes.forEach((n) => {
+        if (toRemove.has(n.parent_id) && !toRemove.has(n.id)) {
+          toRemove.add(n.id);
+          changed = true;
+        }
+      });
+    }
+    state.tree.nodes = state.tree.nodes.filter((n) => !toRemove.has(n.id));
+    showToast("已删除节点（演示模式）");
+    closeDrawers();
+  }
+
+  async function ackNewNodes(ids) {
+    if (state.isLive) {
+      try {
+        const body = ids ? { ids } : { all: true };
+        const res = await fetch("/api/ack-new", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchTree();
+        showToast(ids ? `已清除 ${ids.join(", ")} 的 NEW 提醒` : "已清除全部 NEW 提醒");
+      } catch (e) {
+        showToast("清除失败：" + e.message);
+      }
+      return;
+    }
+    state.tree.nodes.forEach((n) => {
+      if (!ids || ids.includes(n.id)) n.is_new = false;
+    });
+    renderTree();
+    showToast(ids ? `已清除 ${ids.join(", ")} 的 NEW 提醒` : "已清除全部 NEW 提醒");
+  }
+
+  // ===== 后端连接与 SSE 实时同步 =====
+  async function fetchTree() {
+    const res = await fetch("/api/tree", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    state.tree = await res.json();
+    renderTree();
+  }
+
+  function setConnStatus(live, text) {
+    state.isLive = live;
+    const pill = $("connPill");
+    pill.classList.toggle("demo", !live);
+    $("connText").textContent = text;
+  }
+
+  async function initData() {
+    if (location.protocol === "file:") {
+      setConnStatus(false, "离线演示模式");
+      state.tree = structuredClone(DEMO_DATA);
+      renderTree();
+      return;
+    }
+    try {
+      await fetchTree();
+      setConnStatus(true, "实时同步中");
+      const es = new EventSource("/api/events");
+      let firstSse = true;
+      es.addEventListener("tree_update", (ev) => {
+        try {
+          const nextTree = JSON.parse(ev.data);
+          const changed = !state.tree || nextTree.updated_at !== state.tree.updated_at || (nextTree.nodes?.length !== state.tree.nodes?.length);
+          state.tree = nextTree;
+          renderTree();
+          if (!firstSse && changed) {
+            showToast("流程树已自动更新");
+          }
+          firstSse = false;
+        } catch (_) {}
+      });
+      es.onerror = () => setConnStatus(true, "重连中…");
+      es.onopen = () => setConnStatus(true, "实时同步中");
+    } catch (_) {
+      setConnStatus(false, "离线演示模式");
+      state.tree = structuredClone(DEMO_DATA);
+      renderTree();
+    }
+  }
+
+  // ===== 事件绑定 =====
+  document.querySelectorAll("#statsBar .stat-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const f = chip.dataset.filter;
+      state.filter = state.filter === f ? null : f;
+      document.querySelectorAll("#statsBar .stat-chip").forEach((c) => c.classList.toggle("active", c.dataset.filter === state.filter));
+      renderTree();
+    });
+  });
+
+  document.querySelectorAll("#statusGrid .status-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setStatusPicker(btn.dataset.st);
+      if (btn.dataset.st === "blocked") $("fIssue").focus();
+    });
+  });
+
+  $("btnAckAll").addEventListener("click", () => ackNewNodes(null));
+  $("btnAddRoot").addEventListener("click", () => openCreateDrawer(null));
+  $("btnCloseDrawer").addEventListener("click", closeDrawers);
+  $("btnSaveNode").addEventListener("click", saveNode);
+  $("btnDeleteNode").addEventListener("click", deleteCurrentNode);
+  $("btnAddChildFromDrawer").addEventListener("click", () => openCreateDrawer(state.selectedId));
+
+  $("btnHistory").addEventListener("click", () => {
+    $("nodeDrawer").classList.remove("open");
+    $("historyDrawer").classList.toggle("open");
+  });
+  $("btnCloseHistory").addEventListener("click", () => $("historyDrawer").classList.remove("open"));
+
+  $("btnLayout").addEventListener("click", () => {
+    state.layout = state.layout === "horizontal" ? "vertical" : "horizontal";
+    $("btnLayout").textContent = state.layout === "horizontal" ? "⇄ 纵向视图" : "⇄ 横向脑图";
+    state.hasInitialFit = false;
+    renderTree();
+  });
+
+  $("btnFocusActive").addEventListener("click", focusActiveNode);
+  $("btnFit").addEventListener("click", fitToView);
+  $("btnZoomIn").addEventListener("click", () => { state.scale = Math.min(2, state.scale * 1.15); applyTransform(); });
+  $("btnZoomOut").addEventListener("click", () => { state.scale = Math.max(0.3, state.scale * 0.87); applyTransform(); });
+
+  $("btnTheme").addEventListener("click", () => {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    document.documentElement.dataset.theme = isDark ? "" : "dark";
+    $("btnTheme").textContent = isDark ? "🌙" : "☀️";
+  });
+
+  $("btnImport").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed.nodes)) throw new Error("缺少 nodes 数组");
+        state.tree = parsed;
+        state.hasInitialFit = false;
+        setConnStatus(false, `本地只读 · ${file.name}`);
+        renderTree();
+        showToast(`已加载 ${file.name}`);
+      } catch (err) {
+        showToast("JSON 格式无效：" + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDrawers();
+  });
+
+  initData();
+})();
+</script>
+</body>
+</html>
