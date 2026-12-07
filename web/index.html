@@ -1141,6 +1141,7 @@
     <button class="btn" id="btnHistory">🕒 记录</button>
     <button class="btn" id="btnImport" title="临时打开本地 JSON 预览">📂 JSON</button>
     <input type="file" id="fileInput" accept=".json" style="display:none" />
+    <button class="btn" id="btnLang" title="切换中文 / English">EN</button>
     <button class="btn" id="btnTheme" title="切换浅色/深色">🌙</button>
   </div>
 </header>
@@ -1445,8 +1446,85 @@
     { id: "video-workshop", name: "短视频分镜与字幕工坊", file_path: "./projects_data/video-workshop.json", sync_enabled: false, archived: false, exists: true }
   ];
 
+  // ===== 中英双语词典（i18n） =====
+  const I18N = {
+    zh: {
+      pageTitle: "FlowTree · 多 AI 协作流程树中控台",
+      listTab: "☰ 列表",
+      modulesTab: "🗂️ 模块总览",
+      done: "完成", in_progress: "进行中", blocked: "问题", todo: "待办",
+      statusDone: "已完成", statusProg: "进行中", statusBlock: "保留问题", statusTodo: "未开始",
+      discover: "🔍 发现任务", ackAll: "✓ 全部已读", addNode: "+ 新增节点",
+      layoutV: "⇄ 纵向视图", layoutH: "⇄ 横向脑图", history: "🕒 记录",
+      sideTitle: "📋 多任务列表", sideGrid: "🗂️ 模块式", sideAdd: "+ 添加",
+      pfAll: "全部", pfSynced: "同步中", pfActive: "有进行中",
+      pausedShort: "⏸ 已暂停同步", pausedBanner: "⏸ 当前项目已暂停同步，不会接收各 AI 的实时推送",
+      resumeSync: "恢复同步", liveSync: "实时同步中", demoMode: "离线多任务演示", reconnecting: "重连中…",
+      modTotal: "全部任务", modSynced: "已同步", modProg: "进行中节点", modBlock: "保留问题",
+      modToTree: "☰ 返回列表与流程树", modAddProj: "+ 新建 / 挂载任务",
+      modActiveTitle: "当前活跃动态（黄灯 / 红灯）", modOpenTree: "进入流程树 →",
+      modSyncOn: "同步中", modSyncOff: "已暂停",
+      modPausedTip: "⏸ 已暂停同步，打开右上角开关即可恢复各 AI 实时进度展现。",
+      modAllClear: "✓ 当前无进行中或卡点任务", modAllDone: "（已全部绿灯完成）",
+      trackMain: "主线", trackBranch: "分支", purposeLabel: "目的",
+      issuePrefix: "保留问题：", activeBy: (ai) => `当前由 ${ai} 正在操作`,
+      workingTag: (ai) => `${ai} 操作中`, addChild: "+ 子任务",
+      legendMain: "━ 主线", legendBranch: "┄ 分支",
+      focusActive: "🎯 定位黄灯", fitView: "⊡ 全览",
+      historyTitle: "🕒 进度变更时间线", noHistory: "暂无变更记录",
+      saveBtn: "保存修改", deleteBtn: "删除", addChildBtn: "+ 加子节点",
+      modalAddTitle: "新增 / 挂载多任务项目", tabCreate: "✨ 新建空白项目", tabMount: "🔗 挂载已有 flowtree.json",
+      cancel: "取消", confirmAdd: "确认添加",
+      discAskTitle: "🔍 是否同步本设备上正在进行的任务？",
+      discResTitle: "📡 本机发现的任务列表（勾选同步）",
+      discGuideTitle: "📖 手动 / 定向同步操作指南",
+      discAgree: "✅ 同意，自动读取进行中任务",
+      discDecline: "✋ 暂不同意（看手动/定向方式）",
+      discSkip: "稍后再说", discBack: "← 返回", discRescan: "🔄 重新扫描", discApply: "同步所选任务",
+      guideManualBtn: "+ 立即手动定向挂载", guideDoneBtn: "我知道了", copyBtn: "📋 一键复制",
+      langBtn: "EN"
+    },
+    en: {
+      pageTitle: "FlowTree · Multi-AI Workflow Tree Hub",
+      listTab: "☰ List",
+      modulesTab: "🗂️ Modules",
+      done: "Done", in_progress: "Active", blocked: "Blocked", todo: "Todo",
+      statusDone: "Done", statusProg: "In Progress", statusBlock: "Blocked", statusTodo: "Todo",
+      discover: "🔍 Discover", ackAll: "✓ Clear NEW", addNode: "+ Add Node",
+      layoutV: "⇄ Vertical", layoutH: "⇄ Mindmap", history: "🕒 History",
+      sideTitle: "📋 Projects", sideGrid: "🗂️ Grid", sideAdd: "+ Add",
+      pfAll: "All", pfSynced: "Synced", pfActive: "Active",
+      pausedShort: "⏸ Sync Paused", pausedBanner: "⏸ Sync paused for this project — live AI updates are muted",
+      resumeSync: "Resume Sync", liveSync: "Live Sync", demoMode: "Offline Demo", reconnecting: "Reconnecting…",
+      modTotal: "Projects", modSynced: "Synced", modProg: "Active Nodes", modBlock: "Blockers",
+      modToTree: "☰ Back to Tree", modAddProj: "+ New / Mount Project",
+      modActiveTitle: "Live Activity (Active / Blocked)", modOpenTree: "Open Tree →",
+      modSyncOn: "Synced", modSyncOff: "Paused",
+      modPausedTip: "⏸ Sync paused. Toggle the switch above to resume live AI updates.",
+      modAllClear: "✓ No active or blocked tasks right now", modAllDone: " (All green!)",
+      trackMain: "Main", trackBranch: "Branch", purposeLabel: "Goal",
+      issuePrefix: "Blocker: ", activeBy: (ai) => `Active: ${ai} working`,
+      workingTag: (ai) => `${ai} active`, addChild: "+ Child",
+      legendMain: "━ Mainline", legendBranch: "┄ Branch",
+      focusActive: "🎯 Focus Active", fitView: "⊡ Fit",
+      historyTitle: "🕒 Change Timeline", noHistory: "No history yet",
+      saveBtn: "Save", deleteBtn: "Delete", addChildBtn: "+ Add Child",
+      modalAddTitle: "New / Mount Project", tabCreate: "✨ New Project", tabMount: "🔗 Mount flowtree.json",
+      cancel: "Cancel", confirmAdd: "Confirm",
+      discAskTitle: "🔍 Sync active tasks on this device?",
+      discResTitle: "📡 Discovered Local Tasks",
+      discGuideTitle: "📖 Manual / Targeted Sync Guide",
+      discAgree: "✅ Yes, scan active local tasks",
+      discDecline: "✋ No, show manual sync guide",
+      discSkip: "Later", discBack: "← Back", discRescan: "🔄 Rescan", discApply: "Sync Selected",
+      guideManualBtn: "+ Mount Manually Now", guideDoneBtn: "Got it", copyBtn: "📋 Copy",
+      langBtn: "中文"
+    }
+  };
+
   // ===== 状态管理 =====
   const state = {
+    lang: localStorage.getItem("flowtree_lang") === "en" ? "en" : "zh",
     isLive: false,
     multiMode: false,
     viewMode: "tree",     // tree | modules
@@ -1466,12 +1544,77 @@
     hasInitialFit: false
   };
 
-  const STATUS_META = {
-    done: { label: "已完成", dot: "done" },
-    in_progress: { label: "进行中", dot: "in_progress" },
-    blocked: { label: "保留问题", dot: "blocked" },
-    todo: { label: "未开始", dot: "todo" }
+  const T = (key, ...args) => {
+    const val = (I18N[state.lang] || I18N.zh)[key];
+    return typeof val === "function" ? val(...args) : (val ?? key);
   };
+
+  function getStatusMeta() {
+    return {
+      done: { label: T("statusDone"), dot: "done" },
+      in_progress: { label: T("statusProg"), dot: "in_progress" },
+      blocked: { label: T("statusBlock"), dot: "blocked" },
+      todo: { label: T("statusTodo"), dot: "todo" }
+    };
+  }
+
+  function applyStaticI18n() {
+    document.title = T("pageTitle");
+    document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
+    $("btnLang").textContent = T("langBtn");
+    $("btnToggleList").innerHTML = `${T("listTab")} <span class="nav-count" id="navProjCount">${state.projects.length || 1}</span>`;
+    $("btnToggleModules").textContent = T("modulesTab");
+    const chips = document.querySelectorAll("#statsBar .stat-chip");
+    if (chips.length >= 5) {
+      chips[0].innerHTML = `<span class="led done"></span>${T("done")} <span class="stat-count" id="cntDone">${$("cntDone")?.textContent || 0}</span>`;
+      chips[1].innerHTML = `<span class="led in_progress"></span>${T("in_progress")} <span class="stat-count" id="cntProg">${$("cntProg")?.textContent || 0}</span>`;
+      chips[2].innerHTML = `<span class="led blocked"></span>${T("blocked")} <span class="stat-count" id="cntBlock">${$("cntBlock")?.textContent || 0}</span>`;
+      chips[3].innerHTML = `<span class="led todo"></span>${T("todo")} <span class="stat-count" id="cntTodo">${$("cntTodo")?.textContent || 0}</span>`;
+      chips[4].innerHTML = `✨ NEW <span class="stat-count" id="cntNew">${$("cntNew")?.textContent || 0}</span>`;
+    }
+    $("btnDiscoverTasks").textContent = T("discover");
+    $("btnAckAll").textContent = T("ackAll");
+    $("btnAddRoot").textContent = T("addNode");
+    $("btnLayout").textContent = state.layout === "horizontal" ? T("layoutV") : T("layoutH");
+    $("btnHistory").textContent = T("history");
+    document.querySelector(".sidebar-title").textContent = T("sideTitle");
+    $("btnSideToModules").textContent = T("sideGrid");
+    $("btnOpenAddProj").textContent = T("sideAdd");
+    const pfs = document.querySelectorAll("#projFilterPills .filter-pill");
+    if (pfs.length >= 3) { pfs[0].textContent = T("pfAll"); pfs[1].textContent = T("pfSynced"); pfs[2].textContent = T("pfActive"); }
+    $("btnModulesToTree").textContent = T("modToTree");
+    $("btnModulesAddProj").textContent = T("modAddProj");
+    $("pausedBanner").querySelector("span").textContent = T("pausedBanner");
+    $("btnResumeCurrentSync").textContent = T("resumeSync");
+    $("legendCard").innerHTML = `
+      <span class="legend-item"><span class="led done"></span>${T("statusDone")}</span>
+      <span class="legend-item"><span class="led in_progress"></span>${T("statusProg")}</span>
+      <span class="legend-item"><span class="led blocked"></span>${T("statusBlock")}</span>
+      <span class="legend-item"><span class="led todo"></span>${T("statusTodo")}</span>
+      <span class="legend-item" style="color:var(--accent);font-weight:700;">${T("legendMain")}</span>
+      <span class="legend-item" style="color:var(--text-muted);">${T("legendBranch")}</span>
+    `;
+    $("btnFocusActive").textContent = T("focusActive");
+    $("btnFit").textContent = T("fitView");
+    $("historyDrawer").querySelector(".drawer-title").textContent = T("historyTitle");
+    $("btnSaveNode").textContent = T("saveBtn");
+    $("btnDeleteNode").textContent = T("deleteBtn");
+    $("btnAddChildFromDrawer").textContent = T("addChildBtn");
+    $("addProjModal").querySelector(".drawer-title").textContent = T("modalAddTitle");
+    const mtabs = document.querySelectorAll("#addProjModal .modal-tab");
+    if (mtabs.length >= 2) { mtabs[0].textContent = T("tabCreate"); mtabs[1].textContent = T("tabMount"); }
+    $("btnCancelAddProj").textContent = T("cancel");
+    $("btnSubmitAddProj").textContent = T("confirmAdd");
+    $("btnDiscoverAgree").textContent = T("discAgree");
+    $("btnDiscoverDecline").textContent = T("discDecline");
+    $("btnDiscoverSkip").textContent = T("discSkip");
+    $("btnDiscoverBackAsk").textContent = T("discBack");
+    $("btnDiscoverRescan").textContent = T("discRescan");
+    $("btnDiscoverApply").textContent = T("discApply");
+    $("btnGuideGoManual").textContent = T("guideManualBtn");
+    $("btnGuideDone").textContent = T("guideDoneBtn");
+    $("btnCopyAiPrompt").textContent = T("copyBtn");
+  }
 
   const $ = (id) => document.getElementById(id);
   const viewport = $("viewport");
@@ -1577,7 +1720,7 @@
         const synced = p.sync_enabled !== false;
         const workingAis = [...new Set((p.active_nodes || []).filter((an) => an.status === "in_progress" && an.owner_ai).map((an) => an.owner_ai))];
         const actorsHtml = synced && workingAis.length
-          ? `<div class="proj-actors-row">${workingAis.map((ai) => `<span class="ai-badge ${aiClass(ai)}"><span class="led sm in_progress"></span>${escapeHtml(ai)} 操作中</span>`).join("")}</div>`
+          ? `<div class="proj-actors-row">${workingAis.map((ai) => `<span class="ai-badge ${aiClass(ai)}"><span class="led sm in_progress"></span>${escapeHtml(T("workingTag", ai))}</span>`).join("")}</div>`
           : "";
         return `
           <div class="proj-item ${isActive ? "active" : ""} ${synced ? "" : "paused"}" data-pid="${escapeHtml(p.id)}">
@@ -1619,10 +1762,10 @@
       }
     });
     $("modulesSummary").innerHTML = `
-      <span class="summary-badge">全部任务 <strong>${state.projects.length}</strong></span>
-      <span class="summary-badge"><span class="led sm done"></span>已同步 <strong>${totalSynced}</strong></span>
-      <span class="summary-badge"><span class="led sm in_progress"></span>进行中节点 <strong>${totalProg}</strong></span>
-      <span class="summary-badge"><span class="led sm blocked"></span>保留问题 <strong>${totalBlock}</strong></span>
+      <span class="summary-badge">${T("modTotal")} <strong>${state.projects.length}</strong></span>
+      <span class="summary-badge"><span class="led sm done"></span>${T("modSynced")} <strong>${totalSynced}</strong></span>
+      <span class="summary-badge"><span class="led sm in_progress"></span>${T("modProg")} <strong>${totalProg}</strong></span>
+      <span class="summary-badge"><span class="led sm blocked"></span>${T("modBlock")} <strong>${totalBlock}</strong></span>
     `;
 
     const gridEl = $("modulesGrid");
@@ -1635,7 +1778,7 @@
         const synced = p.sync_enabled !== false;
         const actives = (p.active_nodes || []).slice(0, 3);
         const activeHtml = !synced
-          ? `<div style="font-size:12px;color:var(--text-muted);">⏸ 已暂停同步，打开右上角开关即可恢复各 AI 实时进度展现。</div>`
+          ? `<div style="font-size:12px;color:var(--text-muted);">${T("modPausedTip")}</div>`
           : actives.length
             ? actives.map((an) => `
                 <div class="active-task-row">
@@ -1646,27 +1789,27 @@
                   ${an.owner_ai ? `<span class="ai-badge ${aiClass(an.owner_ai)}">${escapeHtml(an.owner_ai)}</span>` : ""}
                 </div>
               `).join("")
-            : `<div style="font-size:12px;color:var(--green);font-weight:600;">✓ 当前无进行中或卡点任务${st.total && st.done === st.total ? "（已全部绿灯完成）" : ""}</div>`;
+            : `<div style="font-size:12px;color:var(--green);font-weight:600;">${T("modAllClear")}${st.total && st.done === st.total ? T("modAllDone") : ""}</div>`;
 
         return `
           <div class="module-card ${p.id === state.activeProjectId ? "active-card" : ""} ${synced ? "" : "paused"}" data-open-proj="${escapeHtml(p.id)}">
             <div class="module-top">
               <div class="module-name">${escapeHtml(p.name)}</div>
               <div style="display:flex;align-items:center;gap:6px;">
-                <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? "点击暂停同步" : "点击开启同步"}">
-                  <span class="toggle-label">${synced ? "同步中" : "已暂停"}</span>
+                <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? T("modSyncOn") : T("modSyncOff")}">
+                  <span class="toggle-label">${synced ? T("modSyncOn") : T("modSyncOff")}</span>
                   <span class="toggle ${synced ? "on" : ""}"></span>
                 </span>
-                <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="取消挂载（不删原文件）">🗑</button>
+                <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="Remove">🗑</button>
               </div>
             </div>
-            <div class="module-goal">${escapeHtml(p.project_goal || "点击进入查看项目流程树")}</div>
+            <div class="module-goal">${escapeHtml(p.project_goal || "")}</div>
             <div class="module-progress-row">
               <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
               <span class="module-pct">${pct}%</span>
             </div>
             <div class="module-active-box">
-              <div class="module-active-title">当前活跃动态（黄灯 / 红灯）</div>
+              <div class="module-active-title">${T("modActiveTitle")}</div>
               ${activeHtml}
             </div>
             <div class="module-footer">
@@ -1677,7 +1820,7 @@
                 <span class="mini-led-pair"><span class="led sm todo"></span>${st.todo}</span>
                 ${synced && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
               </span>
-              <span style="color:var(--accent);font-weight:700;">进入流程树 →</span>
+              <span style="color:var(--accent);font-weight:700;">${T("modOpenTree")}</span>
             </div>
           </div>
         `;
@@ -1688,8 +1831,9 @@
     const curProj = state.projects.find((p) => p.id === state.activeProjectId);
     const curPaused = curProj && curProj.sync_enabled === false;
     $("pausedBanner").classList.toggle("show", Boolean(curPaused && state.viewMode === "tree"));
-    if (curPaused) setConnStatus(state.isLive, "当前已暂停同步", true);
-    else if (state.isLive) setConnStatus(true, "实时同步中", false);
+    if (curPaused) setConnStatus(state.isLive, T("pausedShort"), true);
+    else if (state.isLive) setConnStatus(true, T("liveSync"), false);
+    else setConnStatus(false, T("demoMode"), false);
   }
 
   // ===== 多项目交互操作 =====
@@ -1884,13 +2028,14 @@
       ].filter(Boolean).join(" ");
       el.dataset.id = n.id;
 
-      const st = STATUS_META[n.status] || STATUS_META.todo;
-      const newHtml = n.is_new ? `<div class="new-badge">NEW <button type="button" data-ack="${escapeHtml(n.id)}" title="标为已读">×</button></div>` : "";
+      const stMap = getStatusMeta();
+      const st = stMap[n.status] || stMap.todo;
+      const newHtml = n.is_new ? `<div class="new-badge">NEW <button type="button" data-ack="${escapeHtml(n.id)}" title="Clear NEW">×</button></div>` : "";
       const aiHtml = n.owner_ai ? `<span class="ai-badge ${aiClass(n.owner_ai)}">${escapeHtml(n.owner_ai)}</span>` : "";
       const activeActorHtml = (n.status === "in_progress" && n.owner_ai)
-        ? `<div class="active-actor-bar"><span class="led sm in_progress"></span>当前由 ${escapeHtml(n.owner_ai)} 正在操作</div>`
+        ? `<div class="active-actor-bar"><span class="led sm in_progress"></span>${escapeHtml(T("activeBy", n.owner_ai))}</div>`
         : "";
-      const issueHtml = n.issue_note ? `<div class="issue-box"><strong>保留问题：</strong>${escapeHtml(n.issue_note)}</div>` : "";
+      const issueHtml = n.issue_note ? `<div class="issue-box"><strong>${T("issuePrefix")}</strong>${escapeHtml(n.issue_note)}</div>` : "";
 
       el.innerHTML = `
         ${newHtml}
@@ -1898,17 +2043,17 @@
           <div class="card-meta-left">
             <span class="led ${st.dot}"></span>
             <span class="node-id">${escapeHtml(n.id)}</span>
-            <span class="track-tag ${n.track === "main" ? "main" : "branch"}">${n.track === "main" ? "主线" : "分支"}</span>
+            <span class="track-tag ${n.track === "main" ? "main" : "branch"}">${n.track === "main" ? T("trackMain") : T("trackBranch")}</span>
           </div>
           ${aiHtml}
         </div>
         ${activeActorHtml}
         <div class="card-title">${escapeHtml(n.title)}</div>
-        <div class="purpose-box"><span class="purpose-label">目的</span>${escapeHtml(n.purpose || "待补充目的说明")}</div>
+        <div class="purpose-box"><span class="purpose-label">${T("purposeLabel")}</span>${escapeHtml(n.purpose || "")}</div>
         ${issueHtml}
         <div class="card-footer">
           <span class="status-text ${st.dot}">${st.label}</span>
-          <button type="button" class="quick-add-btn" data-add-child="${escapeHtml(n.id)}">+ 子任务</button>
+          <button type="button" class="quick-add-btn" data-add-child="${escapeHtml(n.id)}">${T("addChild")}</button>
         </div>
       `;
 
@@ -2396,9 +2541,18 @@
 
   $("btnLayout").addEventListener("click", () => {
     state.layout = state.layout === "horizontal" ? "vertical" : "horizontal";
-    $("btnLayout").textContent = state.layout === "horizontal" ? "⇄ 纵向视图" : "⇄ 横向脑图";
+    $("btnLayout").textContent = state.layout === "horizontal" ? T("layoutV") : T("layoutH");
     state.hasInitialFit = false;
     renderTree();
+  });
+
+  $("btnLang").addEventListener("click", () => {
+    state.lang = state.lang === "zh" ? "en" : "zh";
+    localStorage.setItem("flowtree_lang", state.lang);
+    applyStaticI18n();
+    renderProjectsUI();
+    renderTree();
+    showToast(state.lang === "en" ? "Switched to English UI" : "已切换为中文界面");
   });
 
   $("btnFocusActive").addEventListener("click", focusActiveNode);
@@ -2440,9 +2594,9 @@
     $("discoverStepResults").style.display = step === "results" ? "block" : "none";
     $("discoverStepGuide").style.display = step === "guide" ? "block" : "none";
     const titles = {
-      ask: "🔍 是否同步本设备上正在进行的任务？",
-      results: "📡 本机发现的任务列表（勾选同步）",
-      guide: "📖 手动 / 定向同步操作指南"
+      ask: T("discAskTitle"),
+      results: T("discResTitle"),
+      guide: T("discGuideTitle")
     };
     $("discoverModalTitle").textContent = titles[step] || titles.ask;
   }
@@ -2595,6 +2749,7 @@
     }
   });
 
+  applyStaticI18n();
   initData().then(() => {
     if (localStorage.getItem("flowtree_skip_discover_prompt") !== "1") {
       setTimeout(() => openDiscoverModal("ask"), 350);
