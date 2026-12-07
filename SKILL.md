@@ -40,6 +40,13 @@ $CLI --file /path/to/project/flowtree.json ack-new --all
 $CLI serve --registry "$REG" --port 18765 --open
 ```
 
+
+## Auto-Sync Trigger Rule / 多步骤项目自动同步规则
+- **When to auto-trigger**: Automatically activate for multi-step projects (≥ 3 substantive steps, multi-turn collaboration, or multi-AI workflows). Do **not** trigger for simple one-off Q&A.
+- **Reuse first**: Check whether the project already has a shared `flowtree.json`; if so, reuse it and run `show` instead of creating a duplicate tree.
+- **Auto-mount**: On new projects, initialize `flowtree.json` and register it into the shared `registry.json` via `projects add`.
+- **Live updates**: Mark `in_progress` with `--ai <YourAgentName>` before starting, `add` for newly discovered subtasks (auto-tagged `NEW`), `blocked --issue "..."` on blockers, and `done` after verification.
+
 ## 安全规范
 1. 移除项目注册仅删 `registry.json` 记录，绝不删除原 `flowtree.json`。
 2. 严禁在任何字段中写入明文密码、API Key、账号凭据或敏感数据。

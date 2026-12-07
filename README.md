@@ -81,6 +81,18 @@ Preview instantly with the bundled demo tree:
 python3 backend/cli.py --file examples/demo_flowtree.json serve --port 18765 --open
 ```
 
+
+### Auto-Sync Global Rule (Optional, Zero Manual Reminders)
+
+Drop the snippet below into your agent's global instructions (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, etc.) so every multi-step project (≥ 3 steps) automatically syncs to FlowTree:
+
+```markdown
+For any multi-step project (≥ 3 steps or multi-AI collaboration), automatically track progress with FlowTree (`<path-to-flowtree>/backend/cli.py`):
+1. Reuse an existing project `flowtree.json` if present (run `show`), otherwise `init` one and mount it to `<path-to-flowtree>/registry.json` via `projects add`.
+2. Before working on a node, set `in_progress` with `--ai <YourAgentName>`; use `add` with plain-language `--purpose` for new subtasks; mark `blocked --issue "..."` on blockers; mark `done` only after verification.
+3. Never write secrets, tokens, or credentials into `flowtree.json`.
+```
+
 ### Run Tests
 
 ```bash
@@ -134,6 +146,20 @@ python3 backend/cli.py serve --registry ./registry.json --port 18765 --open
 ### 作为 Agent Skill 接入多 AI 协作
 
 仓库根目录包含标准 [`SKILL.md`](./SKILL.md)，可放入任意支持 Agent Skills 的 AI 工具目录，让所有协作 AI 指向同一个 `flowtree.json` 绝对路径，实现并发安全的实时进度同步。
+
+---
+
+
+### 配置全局自动同步规则（免每次手动提醒）
+
+把下面这段通用规则放进你的 AI 全局规则文件（如 `AGENTS.md`、`CLAUDE.md` 等），之后只要开启 ≥3 步的多阶段项目，AI 就会自动建树、挂载并实时亮灯（单轮问答不触发）：
+
+```markdown
+凡开启多步骤项目（≥ 3 个实质步骤或多 AI 协作），自动调用 FlowTree（`<flowtree路径>/backend/cli.py`）同步进度：
+1. 若项目已有共享 `flowtree.json` 则直接复用并 `show` 回读；否则 `init` 初始化并通过 `projects add` 挂载到 `<flowtree路径>/registry.json`。
+2. 动手前亮 `in_progress` 黄灯并标明 `--ai <AI名称>`；新增任务用 `add` 并写大白话 `--purpose`；遇卡点亮 `blocked --issue "..."`；验收后亮 `done` 绿灯。
+3. 严禁写入账号密码、Token 或敏感数据。
+```
 
 ---
 
