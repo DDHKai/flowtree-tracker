@@ -93,6 +93,16 @@ For any multi-step project (≥ 3 steps or multi-AI collaboration), automaticall
 3. Never write secrets, tokens, or credentials into `flowtree.json`.
 ```
 
+
+### macOS Native Menu Bar & Floating HUD (Optional)
+
+Build a native, always-on-top macOS floating window & menu bar indicator (`🌳 🟡2`) with zero third-party dependencies (requires Xcode Command Line Tools):
+
+```bash
+bash macos_hud/build_mac_hud.sh
+open "FlowTree HUD.app"
+```
+
 ### Run Tests
 
 ```bash
@@ -149,6 +159,16 @@ python3 backend/cli.py serve --registry ./registry.json --port 18765 --open
 
 ---
 
+
+
+### macOS 原生菜单栏 + 置顶悬浮挂起窗（可选）
+
+一条命令编译原生 arm64 悬浮窗 App（零第三方依赖），常驻屏幕顶部菜单栏实时显示 `🌳 🟡2` 黄灯/红灯角标，点击随时呼出可置顶的紧凑挂起小窗，自动静默托管后台服务（告别终端黑框）：
+
+```bash
+bash macos_hud/build_mac_hud.sh
+open "FlowTree HUD.app"
+```
 
 ### 配置全局自动同步规则（免每次手动提醒）
 

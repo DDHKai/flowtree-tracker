@@ -5,3 +5,4 @@ __pycache__/
 flowtree.json
 registry.json
 projects_data/
+*.app/

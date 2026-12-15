@@ -1105,6 +1105,26 @@
     .project-goal { display: none; }
     .legend-card { display: none; }
   }
+
+  /* ===== 悬浮窗 / 窄屏挂起模式（宽度 <= 680px 自动精简为挂起 HUD） ===== */
+  @media (max-width: 680px) {
+    .topbar {
+      height: 52px;
+      padding: 0 10px;
+      gap: 6px;
+    }
+    .progress-rail { top: 52px; }
+    .viewport, .sidebar, .modules-view, .drawer { top: 55px; }
+    .project-meta, #statsBar, #btnDiscoverTasks, #btnLayout, #btnHistory, #btnImport, #btnAddRoot { display: none !important; }
+    .modules-view { padding: 12px 12px 24px; }
+    .modules-grid { grid-template-columns: 1fr; gap: 10px; }
+    .modules-header { margin-bottom: 12px; }
+    .summary-badge { padding: 4px 8px; font-size: 11px; }
+    .sidebar { width: 100%; max-width: 100%; }
+    .viewport.with-sidebar { left: 0; }
+    .zoom-controls { right: 10px; bottom: 10px; padding: 3px; }
+    .zoom-btn { height: 26px; padding: 0 6px; font-size: 11px; }
+  }
 </style>
 </head>
 <body>
@@ -2403,6 +2423,11 @@
         state.activeProjectId = "default";
       }
       setConnStatus(true, "实时同步中");
+      // 若作为窄屏悬浮窗（<=680px）挂起打开，默认优先展示模块式总览卡片，一眼扫清所有在跑任务
+      if (window.innerWidth <= 680) {
+        state.viewMode = "modules";
+        state.sidebarOpen = false;
+      }
       syncViewChrome(); renderProjectsUI();
 
       const es = new EventSource("/api/events");
