@@ -1,7 +1,11 @@
 """Run as python3 backend/cli.py [--file PATH] COMMAND."""
 import argparse
 import json
+import os
+from pathlib import Path
+import subprocess
 import sys
+import tempfile
 
 try:
     from .store import Store, StoreError, STATUSES
@@ -11,6 +15,28 @@ except ImportError:
     from store import Store, StoreError, STATUSES
     from server import serve
     from registry import Registry
+
+
+def _maybe_launch_hud(target_path):
+    """Auto-launch native macOS FlowTree HUD.app when an AI writes task progress."""
+    if sys.platform != 'darwin':
+        return
+    if os.environ.get('FLOWTREE_NO_AUTO_HUD') == '1' or os.environ.get('CI') == '1' or 'unittest' in sys.modules:
+        return
+    try:
+        resolved = str(Path(target_path).expanduser().resolve())
+        tmp_root = str(Path(tempfile.gettempdir()).resolve())
+        if resolved.startswith(tmp_root) or resolved.startswith('/tmp/') or resolved.startswith('/private/tmp/'):
+            return
+        hud_app = Path(__file__).resolve().parent.parent / 'FlowTree HUD.app'
+        if not hud_app.is_dir():
+            return
+        running = subprocess.run(['pgrep', '-x', 'FlowTreeHUD'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if running.returncode == 0:
+            return
+        subprocess.Popen(['open', '-g', '-a', str(hud_app)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
 
 
 def parser():
@@ -97,12 +123,16 @@ def main(argv=None):
                 result = registry.list_projects()
             elif action == 'add':
                 result = registry.add(file_path=args['project_file'], name=args['name'], sync_enabled=not args['no_sync'])
+                _maybe_launch_hud(args['project_file'])
             elif action == 'sync':
                 result = registry.update(args['project_id'], sync_enabled=args['sync_enabled'])
+                if args['sync_enabled']:
+                    _maybe_launch_hud(registry.path)
             else:
                 result = registry.remove(args['project_id'])
         elif command == 'init':
             result = store.init(args['name'], args['goal'])
+            _maybe_launch_hud(store.path)
         elif command in ('add', 'update', 'status'):
             fields = {k: v for k, v in args.items() if v is not None}
             if command == 'add':
@@ -110,6 +140,7 @@ def main(argv=None):
             else:
                 node_id = fields.pop('id')
                 result = store.update(node_id, **fields)
+            _maybe_launch_hud(store.path)
         elif command == 'ack-new':
             result = store.ack_new(all=True) if args['all'] else store.ack_new(ids=[args['id']])
         elif command == 'show':
