@@ -103,6 +103,10 @@ bash macos_hud/build_mac_hud.sh
 open "FlowTree HUD.app"
 ```
 
+编译后无需添加开机启动项：只要任意 AI 调 `backend/cli.py` 写入任务进度，系统会自动在后台按需拉起悬浮窗与本地服务；不用时右键菜单栏 `🌳` 退出即可（如需关闭自动拉起可设 `FLOWTREE_NO_AUTO_HUD=1`）。
+
+Once built, `backend/cli.py` automatically launches `FlowTree HUD.app` in the background whenever any AI agent updates task progress (`init` / `add` / `status` / `update` / `projects add`) — zero login items, zero idle overhead (set `FLOWTREE_NO_AUTO_HUD=1` to disable).
+
 ### Run Tests
 
 ```bash
