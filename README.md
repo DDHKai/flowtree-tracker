@@ -101,6 +101,8 @@ Build a native, always-on-top macOS floating window & menu bar indicator (`🌳 
 ```bash
 bash macos_hud/build_mac_hud.sh
 open "FlowTree HUD.app"
+# Optional: install zero-resident launchd WatchPaths trigger (works even when AI agents run inside sandboxes)
+bash macos_hud/install_watch_trigger.sh
 ```
 
 编译后无需添加开机启动项：只要任意 AI 调 `backend/cli.py` 写入任务进度，系统会自动在后台按需拉起悬浮窗与本地服务；不用时右键菜单栏 `🌳` 退出即可（如需关闭自动拉起可设 `FLOWTREE_NO_AUTO_HUD=1`）。
@@ -172,6 +174,8 @@ python3 backend/cli.py serve --registry ./registry.json --port 18765 --open
 ```bash
 bash macos_hud/build_mac_hud.sh
 open "FlowTree HUD.app"
+# 可选：安装零常驻 macOS WatchPaths 触发器（开机不自启，彻底穿透 AI 沙盒限制）
+bash macos_hud/install_watch_trigger.sh
 ```
 
 ### 配置全局自动同步规则（免每次手动提醒）

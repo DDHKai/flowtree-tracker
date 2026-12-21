@@ -6,3 +6,4 @@ flowtree.json
 registry.json
 projects_data/
 *.app/
+.hud_trigger
