@@ -128,6 +128,13 @@ FlowTree bundles a zero-dependency stdio MCP server (`backend/mcp_server.py`) ex
 }
 ```
 
+### Local File Bridge (Zero-Network Option for Cloud / File-Only Agents)
+
+For sandboxed or cloud-VM agents that can only read/write local files without running stdio subprocesses, FlowTree includes an optional zero-network file bridge (`backend/bridge.py`):
+- Drop a JSON request into `bridge/inbox/<req_id>.json` with `"action"` (`claim` / `status` / `add` / `handoff` / `ack_new`), registered `"project_id"`, and `"ai"`.
+- FlowTree validates against an explicit action whitelist (never arbitrary file paths), applies locked writes, archives the request to `bridge/processed/`, and writes `<req_id>.result.json` for read-back verification.
+- On macOS with `install_watch_trigger.sh`, dropping a file into `bridge/inbox/` also wakes `FlowTree HUD.app` automatically from 0 running processes.
+
 ### Run Tests
 
 ```bash
@@ -211,6 +218,13 @@ bash macos_hud/install_watch_trigger.sh
 2. 动手前亮 `in_progress` 黄灯并标明 `--ai <AI名称>`；新增任务用 `add` 并写大白话 `--purpose`；遇卡点亮 `blocked --issue "..."`；验收后亮 `done` 绿灯。
 3. 严禁写入账号密码、Token 或敏感数据。
 ```
+
+### 零外联本地文件桥（适配仅支持文件读写的云端/沙盒 AI）
+
+针对运行在云端 VM、只能通过文件通道读写本机文件而无法启动本地 stdio MCP 子进程的 AI，FlowTree 内置零外联单向文件桥（`backend/bridge.py`）：
+- 将 JSON 请求文件投递至 `bridge/inbox/<req_id>.json`（仅白名单允许 `claim` / `status` / `add` / `handoff` / `ack_new`，且必须使用 `registry.json` 中已注册的 `project_id`）；
+- FlowTree 在本地加锁执行并将请求归档至 `bridge/processed/`，同时原子写出 `<req_id>.result.json` 供回读校验；
+- 配合 macOS `WatchPaths` 触发器，即使本机 0 进程常驻，投递请求也会自动按需拉起 HUD 与后台服务处理。
 
 ---
 

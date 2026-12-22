@@ -13,12 +13,14 @@ try:
     from .dispatch import dispatch
     from .mcp_server import query_inbox
     from .runners import detect_runners
+    from .bridge import process_inbox_once
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict
     from registry import Registry, summarize, discover_local, resume_file
     from dispatch import dispatch
     from mcp_server import query_inbox
     from runners import detect_runners
+    from bridge import process_inbox_once
 
 
 class FlowTreeServer(ThreadingHTTPServer):
@@ -31,6 +33,17 @@ class FlowTreeServer(ThreadingHTTPServer):
         self.web_path = Path(web_path) if web_path else Path(__file__).resolve().parent.parent / 'web' / 'index.html'
         self.stopping = threading.Event()
         super().__init__(('127.0.0.1', port), Handler)
+        if self.registry is not None:
+            threading.Thread(target=self._bridge_loop, daemon=True).start()
+
+    def _bridge_loop(self):
+        while not self.stopping.is_set():
+            try:
+                process_inbox_once(self.registry, trigger_hud=False)
+            except Exception:
+                pass
+            if self.stopping.wait(1.0):
+                break
 
     def project_store(self, project_id=None):
         if self.registry is not None:
