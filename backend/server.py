@@ -9,10 +9,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 try:
     from .store import Store, StoreError, NotFound, Conflict
-    from .registry import Registry, summarize, discover_local
+    from .registry import Registry, summarize, discover_local, resume_file
+    from .dispatch import dispatch
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict
-    from registry import Registry, summarize, discover_local
+    from registry import Registry, summarize, discover_local, resume_file
+    from dispatch import dispatch
 
 
 class FlowTreeServer(ThreadingHTTPServer):
@@ -105,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, registry.remove(project_id))
             return self._send(404, {'error': '路由不存在'})
         store = None
-        if path in ('/api/tree', '/api/nodes', '/api/ack-new') or path.startswith('/api/nodes/'):
+        if path in ('/api/tree', '/api/nodes', '/api/ack-new', '/api/dispatch') or path.startswith('/api/nodes/'):
             store = self.server.project_store(project_ids[0])
         if self.command == 'GET':
             if path == '/':
@@ -114,11 +116,28 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/discover':
                 registered = self.server.projects().get('projects', [])
                 return self._send(200, discover_local(registered))
+            if path == '/api/resume':
+                keywords = query.get('q', [])
+                ais = query.get('ai', [None])
+                if len(keywords) != 1 or len(ais) != 1:
+                    raise StoreError('必须提供唯一 q 和可选 ai')
+                result = (self.server.registry.resume(keywords[0], ai=ais[0])
+                          if self.server.registry is not None else
+                          resume_file(self.server.store, keywords[0], ai=ais[0]))
+                return self._send(200, result)
             if path == '/api/tree':
                 return self._send(200, store.read())
             if path == '/api/events':
                 return self._events()
         elif self.command == 'POST':
+            if path == '/api/dispatch':
+                return self._send(200, dispatch(store, **self._body()))
+            if path.startswith('/api/nodes/'):
+                prefix, _, action = path.rpartition('/')
+                if action in ('handoff', 'claim'):
+                    node_id = unquote(prefix[len('/api/nodes/'):])
+                    method = store.handoff if action == 'handoff' else store.claim
+                    return self._send(200, method(node_id, **self._body()))
             if path == '/api/nodes':
                 return self._send(201, store.add(**self._body()))
             if path == '/api/ack-new':

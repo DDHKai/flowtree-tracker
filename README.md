@@ -32,13 +32,17 @@ When multiple AI coding agents collaborate on a real project, it is easy to lose
   - ⚪ **Gray (`todo`)**: Not started yet
   - ✨ **`NEW` Badge**: Automatically highlights newly added tasks/branches until acknowledged.
 - **Beginner-Friendly Purpose Notes**: Every node requires a plain-language `purpose` field explaining *what this step does and why it matters*.
+- **v3.0 Multi-AI Task Dispatch Workbench & Keyword Resume**:
+  - Dispatch any node directly from the UI (`🚀 Dispatch`) with structured `handoff` capsules (`done_summary`, `next_step`, `touched_files`, `pitfalls`), auto-copied handoff cards, and atomic `claim` locking (409 Conflict prevents double-work).
+  - Keyword fallback (`cli.py --registry registry.json resume "<keyword>" --ai Codex --claim`) lets any fresh AI session pick up mid-flight tasks in 1 second.
+  - Menu bar HUD shows live pending handoffs (`🌳 🟡1 📩2`).
 - **v2.0 Multi-Project Hub (List & Module Grid Views)**:
   - Track multiple active projects side-by-side with per-project **completion percentage badges** (`100%`, `82%`), 4-color counters, and independent **Sync Toggles** (pause sync or unmount without ever deleting your original `flowtree.json`).
   - Switch seamlessly between **List Sidebar** and **Module Card Grid Overview**.
 - **Interactive Local Task Discovery**: On launch (or via `🔍 Discover`), asks whether to run a read-only scan for active local `flowtree.json` tasks; if declined, presents a clear manual/targeted sync guide.
 - **Bilingual UI (`EN / 中文`)**: One-click live switching between English and Simplified Chinese.
 - **Zero-Dependency & 100% Local-First**:
-  - Backend: Pure Python 3.9+ standard library (`fcntl.flock` + atomic `os.replace` writes, 27 passing unit tests).
+  - Backend: Pure Python 3.9+ standard library (`fcntl.flock` + atomic `os.replace` writes, 49 passing unit tests).
   - Frontend: Single offline HTML file, zero external CDNs, loopback-only (`127.0.0.1`), real-time SSE updates (<1s latency).
 
 ### Quick Start
@@ -140,13 +144,17 @@ python3 -m unittest discover -s tests -v
   - ⚪ **熄灭灰灯 (`todo`)**：未开始
   - ✨ **`NEW` 徽标**：新增分支或任务自动高亮提醒，支持单点或一键全部已读。
 - **初学者友好「大白话目的说明」**：每个节点卡片直接展示通俗中文/英文 `purpose`，一眼看懂“这一步在干嘛、为什么要做”。
+- **v3.0 多 AI 任务派发工作台 & 关键词无损接棒**：
+  - 支持在流程树卡片上点击 **`🚀 派发`**，填写结构化交接胶囊（已完成结论、下一步动作、涉及文件、避坑红线），自动生成并复制《接棒派单卡》；支持 **原子认领防撞车（409 Conflict）**，任务完成后自动闭环；
+  - 支持 **关键词保底接棒**（`cli.py --registry registry.json resume "<关键词>" --ai Codex --claim`），打开任意新 AI 窗口报关键词即可 1 秒无损续干；
+  - macOS 菜单栏 HUD 同步显示待接棒角标（`🌳 🟡1 📩2`）。
 - **v2.0 多任务中控台（列表式 / 模块式双视图 + 百分比进度）**：
   - 左侧 **列表式** 紧凑显示四色灯、当前操作 AI 徽章与 **完成百分比胶囊（`100%` / `82%`）**；
   - 全屏 **模块式总览** 一屏卡片展示所有在跑项目的进度与当前黄灯/红灯动态；
   - 每个项目带独立 **同步开关**，随时开启或暂停同步；取消挂载绝不删硬盘原文件。
 - **本机进行中任务询问与定向同步引导**：打开时友好询问是否只读扫描本机正在进行的任务；若暂不同意，立即给出清晰的手动/定向同步指南。
 - **界面中英双语切换（`中 / EN`）**：顶栏一键切换中文与英文界面。
-- **极致轻量 & 100% 本地离线**：纯 Python 3 标准库（0 pip 依赖、27 项单元测试全通过）+ 单文件离线 HTML（0 外部 CDN，仅监听 `127.0.0.1`），SSE 实时热更新。
+- **极致轻量 & 100% 本地离线**：纯 Python 3 标准库（0 pip 依赖、49 项单元测试全通过）+ 单文件离线 HTML（0 外部 CDN，仅监听 `127.0.0.1`），SSE 实时热更新。
 
 ### 快速上手
 
@@ -209,7 +217,7 @@ flowtree-tracker/
 ├── examples/
 │   └── demo_flowtree.json     # Sample workflow tree
 └── tests/
-    └── test_flowtree.py       # 27 unit tests (concurrency, CRUD, multi-project, SSE)
+    └── test_flowtree.py       # 49 unit tests (concurrency, CRUD, multi-project, SSE)
 ```
 
 ## License

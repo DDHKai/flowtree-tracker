@@ -10,11 +10,11 @@ import tempfile
 try:
     from .store import Store, StoreError, STATUSES
     from .server import serve
-    from .registry import Registry
+    from .registry import Registry, resume_file
 except ImportError:
     from store import Store, StoreError, STATUSES
     from server import serve
-    from registry import Registry
+    from registry import Registry, resume_file
 
 
 def _maybe_launch_hud(target_path):
@@ -51,11 +51,28 @@ def parser():
     p.add_argument('--file', default='./flowtree.json')
     p.add_argument('--registry')
     commands = p.add_subparsers(dest='command', required=True)
-    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve', 'projects'):
+    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve', 'projects', 'handoff', 'claim', 'resume'):
         c = commands.add_parser(name)
         c.add_argument('--file', default=argparse.SUPPRESS)
         c.add_argument('--registry', default=argparse.SUPPRESS)
-        if name == 'projects':
+        if name == 'handoff':
+            c.add_argument('id')
+            c.add_argument('--to', dest='to_ai', required=True)
+            c.add_argument('--next', dest='next_step', required=True)
+            c.add_argument('--from', dest='from_ai', default='')
+            c.add_argument('--done', dest='done_summary', default='')
+            c.add_argument('--files', default='')
+            c.add_argument('--pitfalls', default='')
+        elif name == 'claim':
+            c.add_argument('id')
+            c.add_argument('--ai', required=True)
+            c.add_argument('--force', action='store_true')
+        elif name == 'resume':
+            c.add_argument('keyword')
+            c.add_argument('--ai')
+            c.add_argument('--claim', action='store_true')
+            c.add_argument('--force', action='store_true')
+        elif name == 'projects':
             sub = c.add_subparsers(dest='project_command', required=True)
             for action in ('list', 'add', 'sync', 'remove'):
                 item = sub.add_parser(action)
@@ -123,7 +140,20 @@ def main(argv=None):
     command = args.pop('command')
     registry_path = args.pop('registry')
     try:
-        if command == 'projects':
+        if command == 'handoff':
+            node_id = args.pop('id')
+            files = args.pop('files')
+            result = store.handoff(node_id, touched_files=[f.strip() for f in files.split(',') if f.strip()], **args)
+            _maybe_launch_hud(store.path)
+        elif command == 'claim':
+            node_id = args.pop('id')
+            result = store.claim(node_id, **args)
+            _maybe_launch_hud(store.path)
+        elif command == 'resume':
+            result = Registry(registry_path).resume(**args) if registry_path else resume_file(store, **args)
+            if result['file_path']:
+                _maybe_launch_hud(result['file_path'])
+        elif command == 'projects':
             registry = Registry(registry_path or './registry.json')
             action = args['project_command']
             if action == 'list':

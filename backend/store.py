@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 STATUSES = ('todo', 'in_progress', 'done', 'blocked')
+HANDOFF_STATES = ('none', 'pending', 'claimed', 'completed')
 
 
 class StoreError(ValueError):
@@ -92,6 +93,7 @@ class Store:
                 raise StoreError('is_new 必须是 bool，order 必须是 int')
             if 'parent_id' not in node or (node['parent_id'] is not None and not isinstance(node['parent_id'], str)):
                 raise StoreError('parent_id 必须是字符串或 null')
+            self._validate_handoff(node.get('handoff'))
         for node in ids.values():
             seen = {node['id']}
             parent = node['parent_id']
@@ -102,6 +104,24 @@ class Store:
                     raise NotFound('父节点不存在: ' + parent)
                 seen.add(parent)
                 parent = ids[parent]['parent_id']
+
+    @classmethod
+    def _validate_handoff(cls, capsule):
+        if capsule is None:
+            return
+        if not isinstance(capsule, dict) or capsule.get('state') not in HANDOFF_STATES:
+            raise StoreError('handoff.state 必须为 none/pending/claimed/completed')
+        for key in ('from_ai', 'to_ai', 'done_summary', 'next_step', 'pitfalls',
+                    'dispatched_at', 'claimed_by', 'claimed_at'):
+            cls._text(capsule.get(key), 'handoff.' + key)
+        files = capsule.get('touched_files')
+        if not isinstance(files, list) or any(not isinstance(f, str) for f in files):
+            raise StoreError('handoff.touched_files 必须为字符串数组')
+
+    @staticmethod
+    def _empty_handoff():
+        return dict(from_ai='', to_ai='', state='none', done_summary='', next_step='',
+                    touched_files=[], pitfalls='', dispatched_at='', claimed_by='', claimed_at='')
 
     def _write(self, data):
         self._validate(data)
@@ -168,6 +188,9 @@ class Store:
             node = self._find(data, node_id)
             old = node['status']
             node.update(fields)
+            capsule = node.get('handoff')
+            if fields.get('status') == 'done' and capsule and capsule['state'] in ('pending', 'claimed'):
+                capsule['state'] = 'completed'
             node['updated_at'] = now()
             self._record(data, 'status_change' if old != node['status'] else 'update', node_id,
                          node.get('owner_ai', ''), old + ' -> ' + str(node['status']) if old != node['status'] else ', '.join(sorted(fields)))
@@ -176,6 +199,49 @@ class Store:
 
     def status(self, node_id, status, **fields):
         return self.update(node_id, status=status, **fields)
+
+    def handoff(self, node_id, to_ai, next_step, from_ai='', done_summary='',
+                touched_files=None, pitfalls=''):
+        self._text(to_ai, 'to_ai', True)
+        self._text(next_step, 'next_step', True)
+        capsule = self._empty_handoff()
+        capsule.update(from_ai=from_ai, to_ai=to_ai, state='pending',
+                       done_summary=done_summary, next_step=next_step,
+                       touched_files=[] if touched_files is None else copy.deepcopy(touched_files),
+                       pitfalls=pitfalls, dispatched_at=now())
+        self._validate_handoff(capsule)
+        with self._lock():
+            data = self._read()
+            node = self._find(data, node_id)
+            node['handoff'] = capsule
+            node['updated_at'] = now()
+            self._record(data, 'handoff', node_id, from_ai,
+                         json.dumps(capsule, ensure_ascii=False))
+            self._write(data)
+            return copy.deepcopy(node)
+
+    def claim(self, node_id, ai, force=False):
+        self._text(ai, 'ai', True)
+        if type(force) is not bool:
+            raise StoreError('force 必须为 bool')
+        # Read, test ownership, and commit within the same cross-process lock.
+        with self._lock():
+            data = self._read()
+            node = self._find(data, node_id)
+            capsule = node.get('handoff') or self._empty_handoff()
+            previous = capsule['claimed_by']
+            if capsule['state'] == 'claimed' and previous != ai and not force:
+                raise Conflict('节点已由 ' + previous + ' 认领，请协商后使用 force')
+            capsule.update(state='claimed', claimed_by=ai, claimed_at=now())
+            node['handoff'] = capsule
+            node['owner_ai'] = ai
+            if node['status'] in ('todo', 'blocked'):
+                node['status'] = 'in_progress'
+            node['updated_at'] = now()
+            self._record(data, 'claim', node_id, ai,
+                         json.dumps(dict(previous_claimed_by=previous, claimed_by=ai, force=force), ensure_ascii=False))
+            self._write(data)
+            return copy.deepcopy(node)
 
     def ack_new(self, ids=None, all=False):
         if type(all) is not bool or (all and ids is not None) or (not all and (not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids))):

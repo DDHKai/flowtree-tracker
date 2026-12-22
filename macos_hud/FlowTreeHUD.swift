@@ -242,22 +242,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                   let projects = json["projects"] as? [[String: Any]] else { return }
             var prog = 0
             var blocked = 0
+            var pending = 0
             for p in projects {
                 guard (p["sync_enabled"] as? Bool) != false,
                       let stats = p["stats"] as? [String: Any] else { continue }
                 prog += stats["in_progress"] as? Int ?? 0
                 blocked += stats["blocked"] as? Int ?? 0
+                pending += stats["pending_handoffs"] as? Int ?? 0
             }
-            let title: String
-            if blocked > 0 && prog > 0 {
-                title = "🌳 🟡\(prog) 🔴\(blocked)"
-            } else if blocked > 0 {
-                title = "🌳 🔴\(blocked)"
-            } else if prog > 0 {
-                title = "🌳 🟡\(prog)"
-            } else {
-                title = "🌳"
-            }
+            var parts: [String] = ["🌳"]
+            if prog > 0 { parts.append("🟡\(prog)") }
+            if blocked > 0 { parts.append("🔴\(blocked)") }
+            if pending > 0 { parts.append("📩\(pending)") }
+            let title = parts.joined(separator: " ")
             DispatchQueue.main.async {
                 self.statusItem.button?.title = title
             }

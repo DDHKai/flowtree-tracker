@@ -97,7 +97,8 @@ def summarize(project):
     result = dict(project)
     path = Path(project['file_path'])
     result.update(exists=path.is_file(), project_goal='', updated_at=None,
-                  stats=dict.fromkeys(STATUSES + ('new_count', 'total'), 0), active_nodes=[])
+                  stats=dict.fromkeys(STATUSES + ('new_count', 'total', 'pending_handoffs'), 0),
+                  active_nodes=[], pending_handoffs=[])
     if not project['sync_enabled'] or not result['exists']:
         return result
     try:
@@ -111,6 +112,11 @@ def summarize(project):
         result['stats'][node['status']] += 1
         result['stats']['total'] += 1
         result['stats']['new_count'] += int(node['is_new'])
+        capsule = node.get('handoff') or {}
+        if capsule.get('state') == 'pending':
+            result['stats']['pending_handoffs'] += 1
+            result['pending_handoffs'].append(dict(id=node['id'], title=node['title'],
+                **{key: capsule.get(key, '') for key in ('from_ai', 'to_ai', 'next_step', 'dispatched_at')}))
         if node['status'] in ('in_progress', 'blocked'):
             result['active_nodes'].append({key: node.get(key, '') for key in
                                            ('id', 'title', 'status', 'owner_ai', 'issue_note')})
@@ -161,6 +167,11 @@ class Registry(Store):
         data = self.read()
         return dict(active_project_id=data['active_project_id'],
                     projects=[summarize(p) for p in data['projects']])
+
+    def resume(self, keyword, ai=None, claim=False, force=False):
+        data = self.read()
+        return resume_projects(data['projects'], keyword, ai=ai, claim=claim, force=force,
+                               active_project_id=data['active_project_id'])
 
     def get_store(self, project_id=None):
         data = self.read()
@@ -224,3 +235,85 @@ class Registry(Store):
                 data['active_project_id'] = data['projects'][0]['id'] if data['projects'] else None
             self._write(data)
             return {'removed': project_id}
+
+
+def resume_projects(projects, keyword, ai=None, claim=False, force=False, active_project_id=None):
+    """Common resume engine for registry and single-file adapters.
+
+    Pending handoffs lead, followed by active tasks; ai breaks ties in favour
+    of the intended recipient. Remaining ties use direct hits, active project,
+    registration order and sibling order. Only the preferred node is claimed.
+    """
+    Store._text(keyword, 'keyword', True)
+    if ai is not None:
+        Store._text(ai, 'ai', True)
+    if type(claim) is not bool or type(force) is not bool:
+        raise StoreError('claim/force 必须为 bool')
+    if claim and not ai:
+        raise StoreError('自动认领必须指定 ai')
+    keyword = keyword.strip()
+    query = keyword.casefold()
+    candidates = []
+    for project in projects:
+        if not project['sync_enabled']:
+            continue
+        store = Store(project['file_path'])
+        try:
+            tree = store.read()
+        except (StoreError, OSError):
+            continue
+        project_hit = any(query in value.casefold() for value in
+                          (tree['project_name'], tree['project_goal'], project.get('name', '')))
+        matches = []
+        for node in tree['nodes']:
+            capsule = node.get('handoff') or {}
+            direct_hits = sum(query in value.casefold() for value in
+                              (node['title'], node['purpose'], capsule.get('to_ai', ''), capsule.get('next_step', '')))
+            if not (project_hit or direct_hits):
+                continue
+            priority = (int(capsule.get('state') == 'pending'),
+                        int(node['status'] in ('in_progress', 'blocked')),
+                        int(bool(ai) and capsule.get('to_ai', '').casefold() == ai.casefold()),
+                        direct_hits)
+            matches.append((priority, node))
+        if not project_hit and not matches:
+            continue
+        matches.sort(key=lambda pair: (tuple(-v for v in pair[0]), pair[1].get('order', 0), pair[1]['id']))
+        priority = matches[0][0] if matches else (0, 0, 0, 0)
+        candidates.append((priority + (int(project['id'] == active_project_id),), project, tree,
+                           [node for _, node in matches]))
+    candidates.sort(key=lambda item: tuple(-v for v in item[0]))
+    if not candidates:
+        if claim:
+            raise NotFound('没有可接棒的匹配项目或节点')
+        return dict(project_id=None, project_name='', file_path=None, matched_nodes=[],
+                    brief_text='未找到已开启同步的匹配项目：' + keyword,
+                    keyword=keyword, preferred_node_id=None, claimed_node=None)
+    _, project, tree, nodes = candidates[0]
+    claimed_node = None
+    if claim:
+        if not nodes:
+            raise NotFound('匹配项目尚无可认领节点')
+        claimed_node = Store(project['file_path']).claim(nodes[0]['id'], ai, force=force)
+        nodes[0] = claimed_node
+    lines = ['项目：' + tree['project_name'], '目标：' + tree['project_goal'],
+             '文件：' + project['file_path'], '关键词：' + keyword]
+    for node in nodes:
+        capsule = node.get('handoff') or {}
+        lines.append('任务 ' + node['id'] + '：' + node['title'] + ' [' + node['status'] + ']')
+        lines.append('目的：' + node['purpose'])
+        if node.get('issue_note'):
+            lines.append('问题：' + node['issue_note'])
+        if capsule:
+            lines.extend(['交接：' + capsule['from_ai'] + ' -> ' + capsule['to_ai'] + ' [' + capsule['state'] + ']',
+                          '已完成：' + capsule['done_summary'], '下一步：' + capsule['next_step'],
+                          '涉及文件：' + ', '.join(capsule['touched_files']), '避坑：' + capsule['pitfalls']])
+    return dict(project_id=project['id'], project_name=tree['project_name'],
+                file_path=project['file_path'], matched_nodes=nodes, brief_text='\n'.join(lines),
+                keyword=keyword, preferred_node_id=nodes[0]['id'] if nodes else None,
+                claimed_node=claimed_node)
+
+
+def resume_file(store, keyword, ai=None, claim=False, force=False):
+    return resume_projects([dict(id='single', file_path=str(store.path), sync_enabled=True)],
+                           keyword, ai=ai, claim=claim, force=force)

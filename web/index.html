@@ -468,6 +468,64 @@
     padding: 1px 6px;
     border-radius: 999px;
   }
+  .mini-handoff-pill {
+    background: rgba(147, 51, 234, 0.14);
+    color: #7e22ce;
+    border: 1px solid rgba(147, 51, 234, 0.3);
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  [data-theme="dark"] .mini-handoff-pill { color: #d8b4fe; }
+
+  .handoff-bar {
+    margin-bottom: 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    background: rgba(147, 51, 234, 0.10);
+    border: 1px solid rgba(147, 51, 234, 0.34);
+    color: #7e22ce;
+  }
+  [data-theme="dark"] .handoff-bar { color: #d8b4fe; }
+  .handoff-bar strong { font-weight: 700; }
+
+  .claimed-bar {
+    margin-bottom: 8px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--green-soft);
+    border: 1px solid rgba(22, 163, 74, 0.28);
+    color: var(--green);
+  }
+
+  .ai-quick-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .ai-pick-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .ai-pick-btn:hover, .ai-pick-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
   .proj-pct-pill {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 11px;
@@ -1151,6 +1209,7 @@
     <button class="stat-chip" data-filter="blocked"><span class="led blocked"></span>问题 <span class="stat-count" id="cntBlock">0</span></button>
     <button class="stat-chip" data-filter="todo"><span class="led todo"></span>待办 <span class="stat-count" id="cntTodo">0</span></button>
     <button class="stat-chip" data-filter="new">✨ NEW <span class="stat-count" id="cntNew">0</span></button>
+    <button class="stat-chip" data-filter="handoff">📩 待接棒 <span class="stat-count" id="cntHandoff">0</span></button>
   </div>
 
   <div class="actions-bar">
@@ -1280,7 +1339,8 @@
   <div class="drawer-footer">
     <div style="display:flex;gap:6px;">
       <button class="btn btn-danger" id="btnDeleteNode" style="display:none">删除</button>
-      <button class="btn" id="btnAddChildFromDrawer" style="display:none">+ 加子节点</button>
+      <button class="btn" id="btnAddChildFromDrawer" style="display:none">+ 子节点</button>
+      <button class="btn" id="btnDispatchFromDrawer" style="display:none;color:#7e22ce;border-color:rgba(147,51,234,0.35);background:rgba(147,51,234,0.08);">🚀 派发</button>
     </div>
     <button class="btn btn-primary" id="btnSaveNode">保存修改</button>
   </div>
@@ -1337,6 +1397,85 @@
     <div class="modal-foot">
       <button class="btn" id="btnCancelAddProj">取消</button>
       <button class="btn btn-primary" id="btnSubmitAddProj">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🚀 v3.0 工作台任务派发 / 交接给 AI 弹窗 -->
+<div class="modal-mask" id="dispatchModal">
+  <div class="modal-box" style="width:520px;">
+    <div class="modal-head">
+      <span class="drawer-title" id="dispatchModalTitle">🚀 派发任务给其他 AI 接棒</span>
+      <button class="btn" id="btnCloseDispatch">✕</button>
+    </div>
+    <div id="dispatchFormPane">
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label">目标接棒 AI</label>
+          <div class="ai-quick-picks" id="dispatchAiPicks">
+            <button type="button" class="ai-pick-btn" data-pick-ai="Codex">Codex</button>
+            <button type="button" class="ai-pick-btn" data-pick-ai="Antigravity">Antigravity</button>
+            <button type="button" class="ai-pick-btn" data-pick-ai="Claude">Claude</button>
+            <button type="button" class="ai-pick-btn" data-pick-ai="Cursor">Cursor</button>
+          </div>
+          <input class="input" id="dToAi" placeholder="点击上方快速选择或输入目标 AI 名称" style="margin-top:4px;" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">下一步精确动作 <span class="field-hint">（必填，接棒 AI 动手第一步）</span></label>
+          <textarea class="textarea" id="dNextStep" style="min-height:66px;" placeholder="例如：请接手完成单元测试并验证并发锁，完成后亮绿灯。"></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label">已完成结论摘要 <span class="field-hint">（可选，避免下个 AI 重复做）</span></label>
+          <input class="input" id="dDoneSummary" placeholder="例如：已完成数据协议与前端页面，后端待补单测" />
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label class="field-label">涉及关键文件 <span class="field-hint">（逗号分隔）</span></label>
+            <input class="input" id="dTouchedFiles" placeholder="SPEC.md, web/index.html" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">避坑红线 / 注意事项</label>
+            <input class="input" id="dPitfalls" placeholder="例如：不要修改 web/ 目录" />
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="dCopyClip" checked />
+            <span>📋 派发后自动复制《接棒派单卡》到剪贴板（切到目标 AI 按 Cmd+V 即接手）</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="dActivateApp" />
+            <span>🚀 自动唤起前置目标桌面 App（支持 Antigravity / Claude / Cursor）</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btnCancelDispatch">取消</button>
+        <button class="btn btn-primary" id="btnSubmitDispatch">🚀 确认派发</button>
+      </div>
+    </div>
+
+    <div id="dispatchResultPane" style="display:none;">
+      <div class="modal-body">
+        <div style="font-size:13px;font-weight:700;color:var(--green);" id="dispatchResultHint">✅ 已派发并写入流程树，节点已亮起「📩 待接棒」！</div>
+        <div class="guide-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong>📋 接棒派单卡（粘贴给目标 AI 即刻无缝续干）</strong>
+            <button class="btn" id="btnCopyDispatchPrompt" style="height:24px;padding:0 8px;font-size:11px;">📋 复制</button>
+          </div>
+          <div class="code-snippet" id="dispatchPromptPreview"></div>
+        </div>
+        <div class="guide-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong>🔑 关键词保底口令（任意新窗口随时用）</strong>
+            <button class="btn" id="btnCopyKeywordFallback" style="height:24px;padding:0 8px;font-size:11px;">📋 复制</button>
+          </div>
+          <div class="code-snippet" id="dispatchKeywordPreview"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" id="btnDispatchDone">完成</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1472,8 +1611,9 @@
       pageTitle: "FlowTree · 多 AI 协作流程树中控台",
       listTab: "☰ 列表",
       modulesTab: "🗂️ 模块总览",
-      done: "完成", in_progress: "进行中", blocked: "问题", todo: "待办",
+      done: "完成", in_progress: "进行中", blocked: "问题", todo: "待办", handoff: "待接棒",
       statusDone: "已完成", statusProg: "进行中", statusBlock: "保留问题", statusTodo: "未开始",
+      dispatchBtn: "🚀 派发", handoffTo: (ai) => `📩 待接棒 → ${ai}`, claimedBy: (ai) => `🤝 已由 ${ai} 认领接棒`,
       discover: "🔍 发现任务", ackAll: "✓ 全部已读", addNode: "+ 新增节点",
       layoutV: "⇄ 纵向视图", layoutH: "⇄ 横向脑图", history: "🕒 记录",
       sideTitle: "📋 多任务列表", sideGrid: "🗂️ 模块式", sideAdd: "+ 添加",
@@ -1508,8 +1648,9 @@
       pageTitle: "FlowTree · Multi-AI Workflow Tree Hub",
       listTab: "☰ List",
       modulesTab: "🗂️ Modules",
-      done: "Done", in_progress: "Active", blocked: "Blocked", todo: "Todo",
+      done: "Done", in_progress: "Active", blocked: "Blocked", todo: "Todo", handoff: "Handoff",
       statusDone: "Done", statusProg: "In Progress", statusBlock: "Blocked", statusTodo: "Todo",
+      dispatchBtn: "🚀 Dispatch", handoffTo: (ai) => `📩 Handoff → ${ai}`, claimedBy: (ai) => `🤝 Claimed by ${ai}`,
       discover: "🔍 Discover", ackAll: "✓ Clear NEW", addNode: "+ Add Node",
       layoutV: "⇄ Vertical", layoutH: "⇄ Mindmap", history: "🕒 History",
       sideTitle: "📋 Projects", sideGrid: "🗂️ Grid", sideAdd: "+ Add",
@@ -1585,12 +1726,13 @@
     $("btnToggleList").innerHTML = `${T("listTab")} <span class="nav-count" id="navProjCount">${state.projects.length || 1}</span>`;
     $("btnToggleModules").textContent = T("modulesTab");
     const chips = document.querySelectorAll("#statsBar .stat-chip");
-    if (chips.length >= 5) {
+    if (chips.length >= 6) {
       chips[0].innerHTML = `<span class="led done"></span>${T("done")} <span class="stat-count" id="cntDone">${$("cntDone")?.textContent || 0}</span>`;
       chips[1].innerHTML = `<span class="led in_progress"></span>${T("in_progress")} <span class="stat-count" id="cntProg">${$("cntProg")?.textContent || 0}</span>`;
       chips[2].innerHTML = `<span class="led blocked"></span>${T("blocked")} <span class="stat-count" id="cntBlock">${$("cntBlock")?.textContent || 0}</span>`;
       chips[3].innerHTML = `<span class="led todo"></span>${T("todo")} <span class="stat-count" id="cntTodo">${$("cntTodo")?.textContent || 0}</span>`;
       chips[4].innerHTML = `✨ NEW <span class="stat-count" id="cntNew">${$("cntNew")?.textContent || 0}</span>`;
+      chips[5].innerHTML = `📩 ${T("handoff")} <span class="stat-count" id="cntHandoff">${$("cntHandoff")?.textContent || 0}</span>`;
     }
     $("btnDiscoverTasks").textContent = T("discover");
     $("btnAckAll").textContent = T("ackAll");
@@ -1762,6 +1904,7 @@
                 </span>
               ` : `<span style="color:var(--text-muted)">⏸ 已暂停同步</span>`}
               <span style="display:inline-flex;align-items:center;gap:5px;">
+                ${synced && (st.pending_handoffs || 0) > 0 ? `<span class="mini-handoff-pill" title="待接棒任务">📩 ${st.pending_handoffs}</span>` : ""}
                 ${synced ? `<span class="proj-pct-pill ${pct === 100 && st.total > 0 ? "done-all" : ""}" title="已完成 ${st.done} / 共 ${st.total} 项">${pct}%</span>` : ""}
                 ${synced && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
                 <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="取消挂载（不删原文件）">🗑</button>
@@ -2019,19 +2162,21 @@
     $("projectTitle").textContent = state.tree.project_name || "未命名项目";
     $("projectGoal").textContent = state.tree.project_goal || "";
 
-    let cDone = 0, cProg = 0, cBlock = 0, cTodo = 0, cNew = 0;
+    let cDone = 0, cProg = 0, cBlock = 0, cTodo = 0, cNew = 0, cHandoff = 0;
     nodes.forEach((n) => {
       if (n.status === "done") cDone++;
       else if (n.status === "in_progress") cProg++;
       else if (n.status === "blocked") cBlock++;
       else cTodo++;
       if (n.is_new) cNew++;
+      if (n.handoff && n.handoff.state === "pending") cHandoff++;
     });
     $("cntDone").textContent = cDone;
     $("cntProg").textContent = cProg;
     $("cntBlock").textContent = cBlock;
     $("cntTodo").textContent = cTodo;
     $("cntNew").textContent = cNew;
+    if ($("cntHandoff")) $("cntHandoff").textContent = cHandoff;
     $("btnAckAll").style.display = cNew > 0 ? "inline-flex" : "none";
     $("progressFill").style.width = (nodes.length ? Math.round((cDone / nodes.length) * 100) : 0) + "%";
 
@@ -2041,7 +2186,11 @@
 
     nodes.forEach((n) => {
       const el = document.createElement("div");
-      const dimmed = state.filter && (state.filter === "new" ? !n.is_new : n.status !== state.filter);
+      const dimmed = state.filter && (
+        state.filter === "new" ? !n.is_new :
+        state.filter === "handoff" ? !(n.handoff && n.handoff.state === "pending") :
+        n.status !== state.filter
+      );
       el.className = [
         "node-card", `track-${n.track || "branch"}`, `status-${n.status || "todo"}`,
         state.selectedId === n.id ? "selected" : "", dimmed ? "dimmed" : ""
@@ -2055,6 +2204,11 @@
       const activeActorHtml = (n.status === "in_progress" && n.owner_ai)
         ? `<div class="active-actor-bar"><span class="led sm in_progress"></span>${escapeHtml(T("activeBy", n.owner_ai))}</div>`
         : "";
+      const handoffHtml = n.handoff && n.handoff.state === "pending"
+        ? `<div class="handoff-bar"><strong>${escapeHtml(T("handoffTo", n.handoff.to_ai || "AI"))}</strong>${n.handoff.next_step ? `：${escapeHtml(n.handoff.next_step)}` : ""}</div>`
+        : (n.handoff && n.handoff.state === "claimed" && n.handoff.claimed_by
+          ? `<div class="claimed-bar">${escapeHtml(T("claimedBy", n.handoff.claimed_by))}</div>`
+          : "");
       const issueHtml = n.issue_note ? `<div class="issue-box"><strong>${T("issuePrefix")}</strong>${escapeHtml(n.issue_note)}</div>` : "";
 
       el.innerHTML = `
@@ -2068,18 +2222,24 @@
           ${aiHtml}
         </div>
         ${activeActorHtml}
+        ${handoffHtml}
         <div class="card-title">${escapeHtml(n.title)}</div>
         <div class="purpose-box"><span class="purpose-label">${T("purposeLabel")}</span>${escapeHtml(n.purpose || "")}</div>
         ${issueHtml}
         <div class="card-footer">
           <span class="status-text ${st.dot}">${st.label}</span>
-          <button type="button" class="quick-add-btn" data-add-child="${escapeHtml(n.id)}">${T("addChild")}</button>
+          <span style="display:inline-flex;gap:4px;">
+            <button type="button" class="quick-add-btn" data-dispatch-node="${escapeHtml(n.id)}" title="派发给其他 AI 接棒">${T("dispatchBtn")}</button>
+            <button type="button" class="quick-add-btn" data-add-child="${escapeHtml(n.id)}">${T("addChild")}</button>
+          </span>
         </div>
       `;
 
       el.addEventListener("click", (e) => {
         const ackBtn = e.target.closest("[data-ack]");
         if (ackBtn) { e.stopPropagation(); ackNewNodes([ackBtn.dataset.ack]); return; }
+        const dispBtn = e.target.closest("[data-dispatch-node]");
+        if (dispBtn) { e.stopPropagation(); openDispatchModal(dispBtn.dataset.dispatchNode); return; }
         const addBtn = e.target.closest("[data-add-child]");
         if (addBtn) { e.stopPropagation(); openCreateDrawer(addBtn.dataset.addChild); return; }
         openEditDrawer(n.id);
@@ -2259,6 +2419,7 @@
     $("nodeMetaInfo").textContent = `创建：${formatTime(node.created_at)} ｜ 更新：${formatTime(node.updated_at)}`;
     $("btnDeleteNode").style.display = "inline-flex";
     $("btnAddChildFromDrawer").style.display = "inline-flex";
+    $("btnDispatchFromDrawer").style.display = "inline-flex";
     $("historyDrawer").classList.remove("open"); $("nodeDrawer").classList.add("open");
     renderTree();
   }
@@ -2271,7 +2432,7 @@
     $("fTrack").value = parentId ? "branch" : "main"; $("fOwner").value = "Human";
     $("fParent").value = parentId || ""; $("fIssue").value = "";
     $("nodeMetaInfo").style.display = "none";
-    $("btnDeleteNode").style.display = "none"; $("btnAddChildFromDrawer").style.display = "none";
+    $("btnDeleteNode").style.display = "none"; $("btnAddChildFromDrawer").style.display = "none"; $("btnDispatchFromDrawer").style.display = "none";
     $("historyDrawer").classList.remove("open"); $("nodeDrawer").classList.add("open");
     $("fTitle").focus();
   }
@@ -2608,7 +2769,122 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); $("discoverModal").classList.remove("open"); }
+    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); $("discoverModal").classList.remove("open"); $("dispatchModal").classList.remove("open"); }
+  });
+
+  // ===== v3.0 工作台任务派发 / 交接逻辑 =====
+  let dispatchNodeId = null;
+
+  function openDispatchModal(nodeId) {
+    const node = (state.tree?.nodes || []).find((n) => n.id === nodeId);
+    if (!node) return;
+    dispatchNodeId = nodeId;
+    const h = node.handoff || {};
+    $("dispatchModalTitle").textContent = `🚀 派发任务 · ${node.id} ${node.title}`;
+    $("dToAi").value = h.to_ai || "";
+    $("dNextStep").value = h.next_step || "";
+    $("dDoneSummary").value = h.done_summary || "";
+    $("dTouchedFiles").value = Array.isArray(h.touched_files) ? h.touched_files.join(", ") : "";
+    $("dPitfalls").value = h.pitfalls || node.issue_note || "";
+    $("dCopyClip").checked = true;
+    $("dActivateApp").checked = false;
+    document.querySelectorAll("#dispatchAiPicks .ai-pick-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.pickAi === $("dToAi").value);
+    });
+    $("dispatchFormPane").style.display = "block";
+    $("dispatchResultPane").style.display = "none";
+    $("dispatchModal").classList.add("open");
+    $("dNextStep").focus();
+  }
+
+  async function submitDispatch() {
+    if (!dispatchNodeId) return;
+    const to_ai = $("dToAi").value.trim();
+    const next_step = $("dNextStep").value.trim();
+    if (!to_ai) { showToast("请选择或输入目标接棒 AI"); return; }
+    if (!next_step) { showToast("请填写下一步精确动作"); return; }
+    const node = (state.tree?.nodes || []).find((n) => n.id === dispatchNodeId);
+    const touched_files = $("dTouchedFiles").value.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
+    const payload = {
+      node_id: dispatchNodeId,
+      to_ai,
+      next_step,
+      from_ai: node?.owner_ai || "Human",
+      done_summary: $("dDoneSummary").value.trim(),
+      touched_files,
+      pitfalls: $("dPitfalls").value.trim(),
+      copy_clipboard: $("dCopyClip").checked,
+      activate_app: $("dActivateApp").checked
+    };
+
+    const projName = state.tree?.project_name || "当前项目";
+    const keywordFallback = `请使用 FlowTree 关键词接棒命令（resume "${projName}" --ai ${to_ai} --claim）接手节点 ${dispatchNodeId} 并继续执行。`;
+    let promptText = `【FlowTree 任务派发】\n项目：${projName}\n节点：${dispatchNodeId} · ${node?.title || ""}\n目标 AI：${to_ai}\n下一步：${next_step}` +
+      (payload.done_summary ? `\n已完成：${payload.done_summary}` : "") +
+      (touched_files.length ? `\n关键文件：${touched_files.join(", ")}` : "") +
+      (payload.pitfalls ? `\n避坑红线：${payload.pitfalls}` : "") +
+      `\n请先运行 FlowTree claim ${dispatchNodeId} --ai ${to_ai} 认领节点后直接开干。`;
+    let copied = false;
+    let activated = false;
+
+    if (state.isLive) {
+      try {
+        const res = await fetch(apiUrl("/api/dispatch"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.prompt_text) promptText = data.prompt_text;
+        copied = Boolean(data.clipboard_copied);
+        activated = Boolean(data.app_activated);
+        await fetchTree();
+        if (state.multiMode) await fetchProjects();
+      } catch (e) {
+        showToast("派发失败：" + e.message);
+        return;
+      }
+    } else if (node) {
+      node.handoff = {
+        from_ai: payload.from_ai, to_ai, state: "pending",
+        done_summary: payload.done_summary, next_step, touched_files, pitfalls: payload.pitfalls,
+        dispatched_at: new Date().toISOString(), claimed_by: "", claimed_at: ""
+      };
+      refreshDemoProjects(); renderProjectsUI(); renderTree();
+    }
+
+    if (payload.copy_clipboard && !copied && navigator.clipboard) {
+      try { await navigator.clipboard.writeText(promptText); copied = true; } catch (_) {}
+    }
+    $("dispatchPromptPreview").textContent = promptText;
+    $("dispatchKeywordPreview").textContent = keywordFallback;
+    $("dispatchResultHint").textContent = `✅ 已派发给 ${to_ai}（节点已亮起 📩 待接棒）` + (copied ? " · 已复制到剪贴板，切过去 Cmd+V 即可！" : "") + (activated ? " · 已唤起目标桌面 App" : "");
+    $("dispatchFormPane").style.display = "none";
+    $("dispatchResultPane").style.display = "block";
+    showToast(`已派发给 ${to_ai}`);
+  }
+
+  $("btnDispatchFromDrawer").addEventListener("click", () => {
+    const id = state.selectedId;
+    closeDrawers();
+    if (id) openDispatchModal(id);
+  });
+  document.querySelectorAll("#dispatchAiPicks .ai-pick-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("dToAi").value = btn.dataset.pickAi;
+      document.querySelectorAll("#dispatchAiPicks .ai-pick-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+  $("btnCloseDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
+  $("btnCancelDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
+  $("btnDispatchDone").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
+  $("btnSubmitDispatch").addEventListener("click", submitDispatch);
+  $("btnCopyDispatchPrompt").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("dispatchPromptPreview").textContent); showToast("已复制接棒派单卡"); } catch (_) {}
+  });
+  $("btnCopyKeywordFallback").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("dispatchKeywordPreview").textContent); showToast("已复制关键词保底口令"); } catch (_) {}
   });
 
   // ===== 本机进行中任务询问与自动发现逻辑 =====
