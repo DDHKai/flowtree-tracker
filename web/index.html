@@ -1319,12 +1319,20 @@
   /* ===== 悬浮窗 / 窄屏挂起模式（宽度 <= 680px 自动精简为挂起 HUD） ===== */
   @media (max-width: 680px) {
     .topbar {
-      height: 52px;
-      padding: 0 10px;
+      height: 48px;
+      padding: 0 8px;
       gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    .progress-rail { top: 52px; }
-    .viewport, .sidebar, .modules-view, .drawer { top: 55px; }
+    .topbar::-webkit-scrollbar { display: none; }
+    .brand-group { flex: 0 0 auto; gap: 6px; }
+    .nav-tab { height: 26px; padding: 0 7px; font-size: 11.5px; gap: 3px; }
+    .nav-count { font-size: 10.5px; padding: 0 4px; }
+    .actions-bar { gap: 4px; margin-left: auto; }
+    .actions-bar .btn { height: 26px; padding: 0 7px; font-size: 11.5px; gap: 3px; }
+    .progress-rail { top: 48px; }
+    .viewport, .sidebar, .modules-view, .drawer { top: 51px; }
     .project-meta, #statsBar, #btnDiscoverTasks, #btnLayout, #btnHistory, #btnImport, #btnAddRoot { display: none !important; }
     .modules-view { padding: 12px 12px 24px; }
     .modules-grid { grid-template-columns: 1fr; gap: 10px; }
