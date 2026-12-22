@@ -1017,6 +1017,53 @@
     width: 100%; border: 1px solid var(--border); background: var(--surface-subtle);
     color: var(--text); border-radius: 8px; padding: 8px 10px; font-size: 13px;
     font-family: inherit; outline: none; transition: border-color 0.15s ease;
+    -webkit-user-select: text; user-select: text;
+  }
+  .modal-box, .drawer, .code-snippet, .guide-card {
+    -webkit-user-select: text; user-select: text;
+  }
+  .dispatch-brief-box {
+    background: var(--accent-soft);
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .dispatch-brief-head {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dispatch-opt-primary {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(147, 51, 234, 0.08);
+    border: 1.5px solid rgba(147, 51, 234, 0.32);
+    cursor: pointer;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .dispatch-opt-fallback {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
   }
   .input:focus, .textarea:focus, .select:focus { border-color: var(--accent); background: var(--surface); }
   .textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
@@ -1410,8 +1457,16 @@
     </div>
     <div id="dispatchFormPane">
       <div class="modal-body">
+        <div class="dispatch-brief-box">
+          <div class="dispatch-brief-head">
+            <span>📌 当前这块在做什么（大白话直览，方便判断交给谁）</span>
+            <span id="dCurrentActorTag"></span>
+          </div>
+          <div id="dPlainBrief"></div>
+        </div>
+
         <div class="field-group">
-          <label class="field-label">目标接棒 AI</label>
+          <label class="field-label">交给谁接棒 / 拉起哪个 AI</label>
           <div class="ai-quick-picks" id="dispatchAiPicks">
             <button type="button" class="ai-pick-btn" data-pick-ai="Codex">Codex</button>
             <button type="button" class="ai-pick-btn" data-pick-ai="Antigravity">Antigravity</button>
@@ -1421,8 +1476,8 @@
           <input class="input" id="dToAi" placeholder="点击上方快速选择或输入目标 AI 名称" style="margin-top:4px;" />
         </div>
         <div class="field-group">
-          <label class="field-label">下一步精确动作 <span class="field-hint">（必填，接棒 AI 动手第一步）</span></label>
-          <textarea class="textarea" id="dNextStep" style="min-height:66px;" placeholder="例如：请接手完成单元测试并验证并发锁，完成后亮绿灯。"></textarea>
+          <label class="field-label">当前进展与下一步大白话交接 <span class="field-hint">（已自动预填，可直接微调或 Cmd+A 全选修改）</span></label>
+          <textarea class="textarea" id="dNextStep" style="min-height:76px;" placeholder="已根据当前节点目的与状态自动生成大白话说明"></textarea>
         </div>
         <div class="field-group">
           <label class="field-label">已完成结论摘要 <span class="field-hint">（可选，避免下个 AI 重复做）</span></label>
@@ -1438,20 +1493,20 @@
             <input class="input" id="dPitfalls" placeholder="例如：不要修改 web/ 目录" />
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;">
-          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
-            <input type="checkbox" id="dCopyClip" checked />
-            <span>📋 派发后自动复制《接棒派单卡》到剪贴板（切到目标 AI 按 Cmd+V 即接手）</span>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <label class="dispatch-opt-primary">
+            <input type="checkbox" id="dActivateApp" checked style="margin-top:3px;" />
+            <span><strong>🚀 优先：自动唤起并拉起目标桌面 App</strong><br/><span style="font-size:11px;color:var(--text-secondary);">直接切到目标 AI 窗口（支持 Antigravity / Claude / Cursor），贴上即开干</span></span>
           </label>
-          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
-            <input type="checkbox" id="dActivateApp" />
-            <span>🚀 自动唤起前置目标桌面 App（支持 Antigravity / Claude / Cursor）</span>
+          <label class="dispatch-opt-fallback">
+            <input type="checkbox" id="dCopyClip" checked style="margin-top:2px;" />
+            <span>📋 保底：同时复制《接棒派单卡》与关键词口令到剪贴板（切过去 Cmd+V 即可）</span>
           </label>
         </div>
       </div>
       <div class="modal-foot">
         <button class="btn" id="btnCancelDispatch">取消</button>
-        <button class="btn btn-primary" id="btnSubmitDispatch">🚀 确认派发</button>
+        <button class="btn btn-primary" id="btnSubmitDispatch">🚀 确认派发并拉起</button>
       </div>
     </div>
 
@@ -2780,21 +2835,45 @@
     if (!node) return;
     dispatchNodeId = nodeId;
     const h = node.handoff || {};
+    const stMap = getStatusMeta();
+    const stLabel = (stMap[node.status] || stMap.todo).label;
+
     $("dispatchModalTitle").textContent = `🚀 派发任务 · ${node.id} ${node.title}`;
+    $("dCurrentActorTag").textContent = `${node.owner_ai ? `上一棒：${node.owner_ai} · ` : ""}${stLabel}`;
+
+    // 顶部大白话直览区（由上一任 AI 留下的 purpose / handoff / issue 自动拼装，初学者一眼看懂）
+    const briefLines = [];
+    if (node.purpose) briefLines.push(`这一步在做：${node.purpose}`);
+    if (h.done_summary) briefLines.push(`已完成：${h.done_summary}`);
+    if (node.issue_note) briefLines.push(`当前卡点：${node.issue_note}`);
+    $("dPlainBrief").textContent = briefLines.join(" ｜ ") || `当前节点「${node.title}」待推进。`;
+
+    // 自动用大白话预填「下一步交接说明」（不再留白让用户手敲）
+    let autoNext = h.next_step || "";
+    if (!autoNext) {
+      if (node.issue_note) {
+        autoNext = `当前「${node.title}」遇到卡点：${node.issue_note}。请接手排查并解决该问题（这一步的目的：${node.purpose || "推进当前阶段"}），验收通过后点亮绿灯。`;
+      } else if (node.status === "in_progress") {
+        autoNext = `请接着继续完成「${node.title}」（简单来说就是：${node.purpose || "完成当前任务"}），做完并回读验收后点亮绿灯。`;
+      } else {
+        autoNext = `请接手启动「${node.title}」（目的是：${node.purpose || "推进下一阶段"}），开工先亮黄灯，验收通过后亮绿灯。`;
+      }
+    }
+
     $("dToAi").value = h.to_ai || "";
-    $("dNextStep").value = h.next_step || "";
+    $("dNextStep").value = autoNext;
     $("dDoneSummary").value = h.done_summary || "";
     $("dTouchedFiles").value = Array.isArray(h.touched_files) ? h.touched_files.join(", ") : "";
     $("dPitfalls").value = h.pitfalls || node.issue_note || "";
+    $("dActivateApp").checked = true;
     $("dCopyClip").checked = true;
-    $("dActivateApp").checked = false;
     document.querySelectorAll("#dispatchAiPicks .ai-pick-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.pickAi === $("dToAi").value);
     });
     $("dispatchFormPane").style.display = "block";
     $("dispatchResultPane").style.display = "none";
     $("dispatchModal").classList.add("open");
-    $("dNextStep").focus();
+    $("dToAi").focus();
   }
 
   async function submitDispatch() {
