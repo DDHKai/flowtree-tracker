@@ -11,10 +11,14 @@ try:
     from .store import Store, StoreError, NotFound, Conflict
     from .registry import Registry, summarize, discover_local, resume_file
     from .dispatch import dispatch
+    from .mcp_server import query_inbox
+    from .runners import detect_runners
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict
     from registry import Registry, summarize, discover_local, resume_file
     from dispatch import dispatch
+    from mcp_server import query_inbox
+    from runners import detect_runners
 
 
 class FlowTreeServer(ThreadingHTTPServer):
@@ -116,6 +120,15 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/discover':
                 registered = self.server.projects().get('projects', [])
                 return self._send(200, discover_local(registered))
+            if path == '/api/runners':
+                return self._send(200, detect_runners())
+            if path == '/api/inbox':
+                ai_values = query.get('ai', [])
+                if len(ai_values) != 1 or not ai_values[0].strip():
+                    raise StoreError('ai 必填')
+                if self.server.registry is None:
+                    raise Conflict('查看跨项目收件箱请以 --registry 模式启动')
+                return self._send(200, query_inbox(self.server.registry, ai_values[0]))
             if path == '/api/resume':
                 keywords = query.get('q', [])
                 ais = query.get('ai', [None])

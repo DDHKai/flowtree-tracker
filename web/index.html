@@ -1365,6 +1365,7 @@
   </div>
 
   <div class="actions-bar">
+    <button class="btn" id="btnMcpHub" title="查看 MCP 自动领单配置与本机 AI 直连执行器">🔌 MCP</button>
     <button class="btn" id="btnDiscoverTasks" title="扫描并同步本设备正在进行的任务">🔍 发现任务</button>
     <button class="btn btn-new-ack" id="btnAckAll" style="display:none">✓ 全部已读</button>
     <button class="btn btn-primary" id="btnAddRoot">+ 新增节点</button>
@@ -1636,6 +1637,41 @@
       <div class="modal-foot">
         <button class="btn btn-primary" id="btnDispatchDone">完成</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 🔌 v3.2 MCP 自动领单 & 混合执行器状态弹窗 -->
+<div class="modal-mask" id="mcpModal">
+  <div class="modal-box" style="width:560px;">
+    <div class="modal-head">
+      <span class="drawer-title">🔌 MCP 收件箱自动领单 & 本机 AI 通道状态</span>
+      <button class="btn" id="btnCloseMcp">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="guide-card">
+        <div><strong>本机各 AI 当前接入通道（实测探测）</strong></div>
+        <div id="mcpRunnersList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">加载中…</div>
+      </div>
+
+      <div class="guide-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong>① 标准 MCP Server 配置 JSON（贴入 Claude / Codex / Cursor）</strong>
+          <button class="btn" id="btnCopyMcpJson" style="height:24px;padding:0 8px;font-size:11px;">📋 复制 JSON</button>
+        </div>
+        <div class="code-snippet" id="mcpConfigPreview"></div>
+      </div>
+
+      <div class="guide-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong>② Claude / 其他 AI 收件箱自动领单口令（支持设为定时巡检）</strong>
+          <button class="btn" id="btnCopyInboxPrompt" style="height:24px;padding:0 8px;font-size:11px;">📋 复制口令</button>
+        </div>
+        <div class="code-snippet" id="mcpInboxPrompt">请调用 FlowTree MCP 工具 flowtree_inbox(ai="Claude") 检查有没有派发给我的待接棒任务；如果有，立刻调用 flowtree_claim 原子认领并按 next_step 开始执行，完成后调用 flowtree_update_status 点亮绿灯。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="btnMcpDone">完成</button>
     </div>
   </div>
 </div>
@@ -2938,7 +2974,7 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); $("discoverModal").classList.remove("open"); $("dispatchModal").classList.remove("open"); }
+    if (e.key === "Escape") { closeDrawers(); $("addProjModal").classList.remove("open"); $("discoverModal").classList.remove("open"); $("dispatchModal").classList.remove("open"); $("mcpModal").classList.remove("open"); }
   });
 
   // ===== v3.0 工作台任务派发 / 交接逻辑 =====
@@ -3008,7 +3044,8 @@
       touched_files,
       pitfalls: $("dPitfalls").value.trim(),
       copy_clipboard: $("dCopyClip").checked,
-      activate_app: $("dActivateApp").checked
+      activate_app: $("dActivateApp").checked,
+      auto_execute: $("dActivateApp").checked
     };
 
     const projName = state.tree?.project_name || "当前项目";
@@ -3073,14 +3110,52 @@
   $("btnCloseDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
   $("btnCancelDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
   $("btnDispatchDone").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
-  // 全站 3 个弹窗均支持点击半透明外部遮罩一键关闭，杜绝“点不到关闭口”
-  ["addProjModal", "dispatchModal", "discoverModal"].forEach((mid) => {
+  // 全站 4 个弹窗均支持点击半透明外部遮罩一键关闭，杜绝“点不到关闭口”
+  ["addProjModal", "dispatchModal", "discoverModal", "mcpModal"].forEach((mid) => {
     $(mid).addEventListener("click", (e) => {
       if (e.target === $(mid)) {
         if (mid === "discoverModal") closeDiscoverModal();
         else $(mid).classList.remove("open");
       }
     });
+  });
+
+  // ===== v3.2 MCP 收件箱 & 混合执行器面板 =====
+  async function openMcpModal() {
+    $("mcpModal").classList.add("open");
+    $("mcpRunnersList").innerHTML = "正在探测本机 AI 通道…";
+    try {
+      const res = await fetch("/api/runners", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      $("mcpRunnersList").innerHTML = (data.runners || []).map((r) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px;">
+          <span class="ai-badge ${aiClass(r.ai)}">${escapeHtml(r.ai)}</span>
+          <span style="flex:1;color:var(--text-secondary);">${escapeHtml(r.summary)}</span>
+          <span class="track-tag ${r.auto_exec_ready ? "main" : "branch"}">${r.auto_exec_ready ? "⚡ 直连就绪" : "🔌 MCP+唤起"}</span>
+        </div>
+      `).join("");
+      $("mcpConfigPreview").textContent = JSON.stringify(data.mcp_config || {}, null, 2);
+    } catch (_) {
+      $("mcpRunnersList").innerHTML = `<div style="font-size:12px;color:var(--text-muted);">离线演示模式：启动本地 v3.2 服务后可自动探测本机通道。</div>`;
+      $("mcpConfigPreview").textContent = JSON.stringify({
+        mcpServers: {
+          "flowtree-tracker": {
+            command: "python3",
+            args: ["backend/mcp_server.py", "--registry", "registry.json"]
+          }
+        }
+      }, null, 2);
+    }
+  }
+  $("btnMcpHub").addEventListener("click", openMcpModal);
+  $("btnCloseMcp").addEventListener("click", () => $("mcpModal").classList.remove("open"));
+  $("btnMcpDone").addEventListener("click", () => $("mcpModal").classList.remove("open"));
+  $("btnCopyMcpJson").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("mcpConfigPreview").textContent); showToast("已复制 MCP Server 配置 JSON"); } catch (_) {}
+  });
+  $("btnCopyInboxPrompt").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("mcpInboxPrompt").textContent.trim()); showToast("已复制收件箱自动领单口令"); } catch (_) {}
   });
   $("btnSubmitDispatch").addEventListener("click", submitDispatch);
   $("btnCopyDispatchPrompt").addEventListener("click", async () => {

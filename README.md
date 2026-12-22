@@ -113,6 +113,21 @@ bash macos_hud/install_watch_trigger.sh
 
 Once built, `backend/cli.py` automatically launches `FlowTree HUD.app` in the background whenever any AI agent updates task progress (`init` / `add` / `status` / `update` / `projects add`) — zero login items, zero idle overhead (set `FLOWTREE_NO_AUTO_HUD=1` to disable).
 
+### MCP Server (Native Multi-AI Inbox & Claim)
+
+FlowTree bundles a zero-dependency stdio MCP server (`backend/mcp_server.py`) exposing `flowtree_inbox`, `flowtree_claim`, `flowtree_resume`, `flowtree_handoff`, `flowtree_update_status`, and `flowtree_list_projects`:
+
+```json
+{
+  "mcpServers": {
+    "flowtree-tracker": {
+      "command": "python3",
+      "args": ["/path/to/flowtree-tracker/backend/mcp_server.py", "--registry", "/path/to/flowtree-tracker/registry.json"]
+    }
+  }
+}
+```
+
 ### Run Tests
 
 ```bash

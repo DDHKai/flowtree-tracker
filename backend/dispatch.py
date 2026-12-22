@@ -6,8 +6,10 @@ import sys
 
 try:
     from .store import StoreError
+    from .runners import try_auto_execute
 except ImportError:
     from store import StoreError
+    from runners import try_auto_execute
 
 APP_WHITELIST = {
     'Antigravity': 'Antigravity.app',
@@ -17,8 +19,9 @@ APP_WHITELIST = {
 
 
 def dispatch(store, node_id, to_ai, next_step, from_ai='', done_summary='',
-             touched_files=None, pitfalls='', copy_clipboard=True, activate_app=False):
-    for key, value in (('copy_clipboard', copy_clipboard), ('activate_app', activate_app)):
+             touched_files=None, pitfalls='', copy_clipboard=True, activate_app=False,
+             auto_execute=False):
+    for key, value in (('copy_clipboard', copy_clipboard), ('activate_app', activate_app), ('auto_execute', auto_execute)):
         if type(value) is not bool:
             raise StoreError(key + ' 必须为 bool')
     project_name = store.read()['project_name']
@@ -50,4 +53,7 @@ def dispatch(store, node_id, to_ai, next_step, from_ai='', done_summary='',
                 activated = True
             except (OSError, subprocess.SubprocessError):
                 pass
-    return dict(node=node, prompt_text=prompt_text, clipboard_copied=copied, app_activated=activated)
+    auto_exec = {'launched': False, 'mode': 'none', 'detail': ''}
+    if auto_execute:
+        auto_exec = try_auto_execute(to_ai, node['title'], prompt_text, work_dir=store.path.parent)
+    return dict(node=node, prompt_text=prompt_text, clipboard_copied=copied, app_activated=activated, auto_execute=auto_exec)
