@@ -1100,23 +1100,36 @@
   .modal-box {
     width: 460px;
     max-width: 100%;
+    max-height: calc(100vh - 36px);
+    display: flex;
+    flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
     box-shadow: var(--shadow-lg);
     overflow: hidden;
   }
+  .modal-box > div[id$="Pane"],
+  .modal-box > div[id^="discoverStep"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
   .modal-head {
-    padding: 15px 18px;
+    padding: 13px 18px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
   }
   .modal-tabs {
     display: flex;
     gap: 6px;
     padding: 12px 18px 0;
+    flex-shrink: 0;
   }
   .modal-tab {
     flex: 1;
@@ -1135,17 +1148,22 @@
     color: var(--accent);
   }
   .modal-body {
-    padding: 16px 18px;
+    padding: 14px 18px;
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 12px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
   }
   .modal-foot {
-    padding: 12px 18px;
+    padding: 11px 18px;
     border-top: 1px solid var(--border);
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+    flex-shrink: 0;
+    background: var(--surface);
   }
 
   /* 发现本机任务弹窗扩展样式 */
@@ -1191,6 +1209,8 @@
     color: var(--text);
     white-space: pre-wrap;
     word-break: break-all;
+    max-height: 200px;
+    overflow-y: auto;
   }
 
   .toast {
@@ -2864,13 +2884,14 @@
     $("dNextStep").value = autoNext;
     $("dDoneSummary").value = h.done_summary || "";
     $("dTouchedFiles").value = Array.isArray(h.touched_files) ? h.touched_files.join(", ") : "";
-    $("dPitfalls").value = h.pitfalls || node.issue_note || "";
+    // 若 issue_note 已经拼进 autoNext，避坑栏不再重复粘贴同一段话，保持派单卡精简清晰
+    $("dPitfalls").value = h.pitfalls || "";
     $("dActivateApp").checked = true;
     $("dCopyClip").checked = true;
     document.querySelectorAll("#dispatchAiPicks .ai-pick-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.pickAi === $("dToAi").value);
     });
-    $("dispatchFormPane").style.display = "block";
+    $("dispatchFormPane").style.display = "flex";
     $("dispatchResultPane").style.display = "none";
     $("dispatchModal").classList.add("open");
     $("dToAi").focus();
@@ -2938,9 +2959,9 @@
     }
     $("dispatchPromptPreview").textContent = promptText;
     $("dispatchKeywordPreview").textContent = keywordFallback;
-    $("dispatchResultHint").textContent = `✅ 已派发给 ${to_ai}（节点已亮起 📩 待接棒）` + (copied ? " · 已复制到剪贴板，切过去 Cmd+V 即可！" : "") + (activated ? " · 已唤起目标桌面 App" : "");
+    $("dispatchResultHint").textContent = `✅ 已派发给 ${to_ai}（节点亮起 📩 待接棒）` + (activated ? " · 已唤起目标 App" : "") + (copied ? " · 已复制派单卡，直接 Cmd+V 回车即可接手！" : "");
     $("dispatchFormPane").style.display = "none";
-    $("dispatchResultPane").style.display = "block";
+    $("dispatchResultPane").style.display = "flex";
     showToast(`已派发给 ${to_ai}`);
   }
 
@@ -2958,6 +2979,15 @@
   $("btnCloseDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
   $("btnCancelDispatch").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
   $("btnDispatchDone").addEventListener("click", () => $("dispatchModal").classList.remove("open"));
+  // 全站 3 个弹窗均支持点击半透明外部遮罩一键关闭，杜绝“点不到关闭口”
+  ["addProjModal", "dispatchModal", "discoverModal"].forEach((mid) => {
+    $(mid).addEventListener("click", (e) => {
+      if (e.target === $(mid)) {
+        if (mid === "discoverModal") closeDiscoverModal();
+        else $(mid).classList.remove("open");
+      }
+    });
+  });
   $("btnSubmitDispatch").addEventListener("click", submitDispatch);
   $("btnCopyDispatchPrompt").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("dispatchPromptPreview").textContent); showToast("已复制接棒派单卡"); } catch (_) {}
@@ -2970,9 +3000,9 @@
   let discoveredItems = [];
 
   function showDiscoverStep(step) {
-    $("discoverStepAsk").style.display = step === "ask" ? "block" : "none";
-    $("discoverStepResults").style.display = step === "results" ? "block" : "none";
-    $("discoverStepGuide").style.display = step === "guide" ? "block" : "none";
+    $("discoverStepAsk").style.display = step === "ask" ? "flex" : "none";
+    $("discoverStepResults").style.display = step === "results" ? "flex" : "none";
+    $("discoverStepGuide").style.display = step === "guide" ? "flex" : "none";
     const titles = {
       ask: T("discAskTitle"),
       results: T("discResTitle"),
