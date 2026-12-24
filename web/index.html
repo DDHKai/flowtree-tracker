@@ -636,6 +636,7 @@
     background: var(--bg);
     z-index: 25;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 22px 26px 40px;
     display: none;
   }
@@ -676,7 +677,7 @@
 
   .modules-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
     gap: 16px;
   }
 
@@ -692,6 +693,9 @@
     cursor: pointer;
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     position: relative;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .module-card:hover {
     transform: translateY(-2px);
@@ -709,11 +713,15 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
+    min-width: 0;
   }
   .module-name {
     font-size: 15.5px;
     font-weight: 700;
     line-height: 1.35;
+    min-width: 0;
+    flex: 1;
+    word-break: break-word;
   }
   .module-goal {
     font-size: 12.5px;
@@ -746,6 +754,7 @@
     flex-direction: column;
     gap: 6px;
     min-height: 54px;
+    min-width: 0;
   }
   .module-active-title {
     font-size: 10.5px;
@@ -759,28 +768,34 @@
     justify-content: space-between;
     gap: 6px;
     font-size: 12px;
+    min-width: 0;
   }
   .active-task-left {
     display: flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
+    flex: 1;
   }
   .active-task-name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 600;
+    min-width: 0;
   }
 
   .module-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
     padding-top: 6px;
     border-top: 1px solid var(--border);
     font-size: 11.5px;
     color: var(--text-muted);
+    min-width: 0;
   }
 
   /* ===== 画布区域 ===== */
@@ -1335,7 +1350,8 @@
     .viewport, .sidebar, .modules-view, .drawer { top: 51px; }
     .project-meta, #statsBar, #btnDiscoverTasks, #btnLayout, #btnHistory, #btnImport, #btnAddRoot { display: none !important; }
     .modules-view { padding: 12px 12px 24px; }
-    .modules-grid { grid-template-columns: 1fr; gap: 10px; }
+    .modules-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .module-card { padding: 13px 13px 11px; }
     .modules-header { margin-bottom: 12px; }
     .summary-badge { padding: 4px 8px; font-size: 11px; }
     .sidebar { width: 100%; max-width: 100%; }

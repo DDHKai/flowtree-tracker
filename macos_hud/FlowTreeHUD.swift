@@ -213,19 +213,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return btn
     }
 
+    private func activeScreenFrame() -> NSRect {
+        return (panel?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+    }
+
     private func compactFrame() -> NSRect {
-        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let w: CGFloat = 430
-        let h: CGFloat = min(760, screen.height - 40)
+        let screen = activeScreenFrame()
+        let w: CGFloat = min(max(round(screen.width * 0.28), 440), min(520, screen.width - 32))
+        let h: CGFloat = min(max(round(screen.height * 0.84), 620), screen.height - 32)
         let x = screen.maxX - w - 16
         let y = screen.maxY - h - 16
         return NSRect(x: x, y: y, width: w, height: h)
     }
 
     private func wideFrame() -> NSRect {
-        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let w: CGFloat = min(1240, screen.width - 80)
-        let h: CGFloat = min(820, screen.height - 60)
+        let screen = activeScreenFrame()
+        let w: CGFloat = min(max(round(screen.width * 0.80), 960), screen.width - 64)
+        let h: CGFloat = min(max(round(screen.height * 0.86), 680), screen.height - 48)
         let x = screen.midX - w / 2
         let y = screen.midY - h / 2
         return NSRect(x: x, y: y, width: w, height: h)
