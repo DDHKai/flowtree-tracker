@@ -305,6 +305,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func showPanel() {
         panel.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)
+        if webView.url == nil || webView.url?.host != "127.0.0.1" {
+            loadDashboardWithRetry(attemptsLeft: 15)
+        }
     }
 
     @objc private func togglePin() {
@@ -327,7 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func reloadWeb() {
-        webView.reload()
+        webView.load(URLRequest(url: baseURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5))
         pollStatusOnce()
     }
 
