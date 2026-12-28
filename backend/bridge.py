@@ -18,11 +18,13 @@ import sys
 try:
     from .registry import Registry
     from .store import StoreError, now
+    from .skills import SkillTracker
 except ImportError:
     from registry import Registry
     from store import StoreError, now
+    from skills import SkillTracker
 
-ALLOWED_ACTIONS = {'claim', 'status', 'add', 'handoff', 'ack_new'}
+ALLOWED_ACTIONS = {'claim', 'status', 'add', 'handoff', 'ack_new', 'skill_log'}
 
 
 def bridge_dirs(registry_path):
@@ -50,13 +52,24 @@ def _execute_request(registry, req):
     action = req.get('action')
     if action not in ALLOWED_ACTIONS:
         raise StoreError('不支持的 action，仅允许: ' + ', '.join(sorted(ALLOWED_ACTIONS)))
-    project_id = req.get('project_id')
-    if not isinstance(project_id, str) or not project_id.strip():
-        raise StoreError('project_id 必填（必须为 registry.json 中已注册的项目 ID）')
     ai = req.get('ai', '')
     if not isinstance(ai, str) or not ai.strip():
         raise StoreError('ai 身份必填（例如 CloudAgent）')
     ai = ai.strip()
+
+    if action == 'skill_log':
+        tracker = SkillTracker(base_dir=registry.path.parent)
+        return tracker.log_usage(
+            ai=ai,
+            skill=req.get('skill', ''),
+            status=req.get('status', 'success'),
+            note=req.get('note', ''),
+            project=req.get('project', ''),
+        )
+
+    project_id = req.get('project_id')
+    if not isinstance(project_id, str) or not project_id.strip():
+        raise StoreError('project_id 必填（必须为 registry.json 中已注册的项目 ID）')
 
     store = registry.get_store(project_id.strip())
 

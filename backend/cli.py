@@ -11,10 +11,12 @@ try:
     from .store import Store, StoreError, STATUSES
     from .server import serve
     from .registry import Registry, resume_file
+    from .skills import SkillTracker, USAGE_STATUSES, OVERRIDE_ACTIONS
 except ImportError:
     from store import Store, StoreError, STATUSES
     from server import serve
     from registry import Registry, resume_file
+    from skills import SkillTracker, USAGE_STATUSES, OVERRIDE_ACTIONS
 
 
 def _maybe_launch_hud(target_path):
@@ -51,11 +53,34 @@ def parser():
     p.add_argument('--file', default='./flowtree.json')
     p.add_argument('--registry')
     commands = p.add_subparsers(dest='command', required=True)
-    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve', 'projects', 'handoff', 'claim', 'resume'):
+    for name in ('init', 'add', 'status', 'update', 'ack-new', 'show', 'serve', 'projects', 'handoff', 'claim', 'resume', 'skill'):
         c = commands.add_parser(name)
         c.add_argument('--file', default=argparse.SUPPRESS)
         c.add_argument('--registry', default=argparse.SUPPRESS)
-        if name == 'handoff':
+        if name == 'skill':
+            sub = c.add_subparsers(dest='skill_command', required=True)
+            for action in ('log', 'report', 'override'):
+                item = sub.add_parser(action)
+                item.add_argument('--registry', default=argparse.SUPPRESS)
+                item.add_argument('--ledger', dest='ledger_path', default=None)
+                if action == 'log':
+                    item.add_argument('--ai', required=True)
+                    item.add_argument('--skill', required=True)
+                    item.add_argument('--status', choices=USAGE_STATUSES, default='success')
+                    item.add_argument('--note', default='')
+                    item.add_argument('--project', default='')
+                elif action == 'report':
+                    item.add_argument('--days', type=int, default=30)
+                    item.add_argument('--ai')
+                    item.add_argument('--state')
+                    item.add_argument('--scale')
+                    item.add_argument('--deployment')
+                    item.add_argument('--q')
+                elif action == 'override':
+                    item.add_argument('skill')
+                    item.add_argument('--action', choices=OVERRIDE_ACTIONS, required=True)
+                    item.add_argument('--note', default='')
+        elif name == 'handoff':
             c.add_argument('id')
             c.add_argument('--to', dest='to_ai', required=True)
             c.add_argument('--next', dest='next_step', required=True)
@@ -140,7 +165,34 @@ def main(argv=None):
     command = args.pop('command')
     registry_path = args.pop('registry')
     try:
-        if command == 'handoff':
+        if command == 'skill':
+            base_dir = Path(registry_path).expanduser().resolve().parent if registry_path else Path(__file__).resolve().parent.parent
+            tracker = SkillTracker(base_dir=base_dir, ledger_path=args.get('ledger_path'))
+            action = args['skill_command']
+            if action == 'log':
+                result = tracker.log_usage(
+                    ai=args['ai'],
+                    skill=args['skill'],
+                    status=args['status'],
+                    note=args['note'],
+                    project=args['project'],
+                )
+            elif action == 'override':
+                result = tracker.set_override(
+                    skill=args['skill'],
+                    action=args['action'],
+                    note=args['note'],
+                )
+            else:
+                result = tracker.build_report(
+                    days=args['days'],
+                    ai=args.get('ai'),
+                    state=args.get('state'),
+                    scale=args.get('scale'),
+                    deployment=args.get('deployment'),
+                    q=args.get('q'),
+                )
+        elif command == 'handoff':
             node_id = args.pop('id')
             files = args.pop('files')
             result = store.handoff(node_id, touched_files=[f.strip() for f in files.split(',') if f.strip()], **args)

@@ -722,6 +722,135 @@
     border-style: dashed;
   }
 
+  /* ===== Skill 效用监测体检视图 ===== */
+  .skills-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .skills-select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+  .skills-select:focus { border-color: var(--accent); }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    gap: 14px;
+  }
+  .skill-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 15px 12px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .skill-card.st-abnormal { border-color: rgba(239, 68, 68, 0.48); }
+  .skill-card.st-core { border-color: rgba(34, 197, 94, 0.42); }
+  .skill-card.st-cold_archive { opacity: 0.78; border-style: dashed; }
+  .skill-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .skill-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .skill-state-pill {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .skill-state-pill.st-core { background: rgba(34,197,94,0.12); color: #15803d; border-color: rgba(34,197,94,0.35); }
+  .skill-state-pill.st-useful { background: rgba(245,158,11,0.12); color: #b45309; border-color: rgba(245,158,11,0.35); }
+  .skill-state-pill.st-abnormal { background: rgba(239,68,68,0.12); color: #b91c1c; border-color: rgba(239,68,68,0.35); }
+  .skill-state-pill.st-dormant { background: rgba(148,163,184,0.15); color: var(--text-secondary); }
+  .skill-state-pill.st-cold_archive { background: rgba(59,130,246,0.10); color: #1d4ed8; border-color: rgba(59,130,246,0.28); }
+  .skill-state-pill.st-new_watch { background: rgba(16,185,129,0.10); color: #047857; border-color: rgba(16,185,129,0.28); }
+  .skill-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .skill-tag {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .skill-tag.override-tag {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .skill-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+  }
+  .skill-metric-label { color: var(--text-muted); font-size: 10.5px; }
+  .skill-metric-val { font-weight: 700; color: var(--text); margin-top: 2px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .skill-note {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    background: var(--bg);
+    border-left: 2.5px solid var(--border-strong);
+    padding: 5px 8px;
+    border-radius: 0 6px 6px 0;
+    word-break: break-word;
+  }
+  .skill-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 4px;
+    border-top: 1px dashed var(--border);
+  }
+  .skill-ai-chips { display: flex; flex-wrap: wrap; gap: 4px; font-size: 10.5px; color: var(--text-muted); }
+  .skill-actions { display: flex; gap: 5px; }
+  .skill-actions .btn { height: 25px; padding: 0 8px; font-size: 11px; }
+
   .modules-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
@@ -1421,8 +1550,8 @@
     .viewport, .sidebar, .modules-view, .drawer { top: 51px; }
     .project-meta, #statsBar, #btnDiscoverTasks, #btnLayout, #btnHistory, #btnImport, #btnAddRoot { display: none !important; }
     .modules-view { padding: 12px 12px 24px; }
-    .modules-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .module-card { padding: 13px 13px 11px; }
+    .modules-grid, .skills-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .module-card, .skill-card { padding: 13px 13px 11px; }
     .modules-header { margin-bottom: 12px; }
     .summary-badge { padding: 4px 8px; font-size: 11px; }
     .sidebar { width: 100%; max-width: 100%; }
@@ -1439,6 +1568,7 @@
     <div class="nav-switcher">
       <button class="nav-tab active" id="btnToggleList" title="展开/收起左侧任务列表">☰ 列表 <span class="nav-count" id="navProjCount">1</span></button>
       <button class="nav-tab" id="btnToggleModules" title="切换模块式多任务总览">🗂️ 模块总览</button>
+      <button class="nav-tab" id="btnToggleSkills" title="Skill 效用监测与留强汰弱体检">🧪 Skill 体检</button>
     </div>
 
     <div class="project-meta">
@@ -1508,6 +1638,46 @@
       </div>
     </div>
     <div class="modules-grid" id="modulesGrid"></div>
+  </div>
+</section>
+
+<!-- 全屏 Skill 效用监测体检视图 -->
+<section class="modules-view skills-view" id="skillsView">
+  <div class="modules-container">
+    <div class="modules-header">
+      <div class="modules-summary" id="skillsSummary"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn" id="btnSkillsRefresh">🔄 刷新</button>
+        <button class="btn btn-primary" id="btnOpenSkillLog">+ 记一笔调用</button>
+        <button class="btn" id="btnSkillsToTree">☰ 返回流程树</button>
+      </div>
+    </div>
+    <div class="skills-toolbar">
+      <select class="skills-select" id="skillDaysSel" title="统计时间窗口">
+        <option value="7">近 7 天</option>
+        <option value="30" selected>近 30 天</option>
+        <option value="90">近 90 天</option>
+        <option value="0">全部时间</option>
+      </select>
+      <select class="skills-select" id="skillAiSel" title="按 AI 来源筛选">
+        <option value="">全部 AI</option>
+      </select>
+      <select class="skills-select" id="skillScaleSel" title="按适用规模筛选">
+        <option value="all">全部规模</option>
+        <option value="[个人用]">[个人用]</option>
+        <option value="[手机用]">[手机用]</option>
+        <option value="[多人用（团队）]">[多人用（团队）]</option>
+        <option value="[企业级]">[企业级]</option>
+      </select>
+      <select class="skills-select" id="skillDeploySel" title="按部署状态筛选">
+        <option value="all">全部部署态</option>
+        <option value="active">已启用</option>
+        <option value="cold_archive">整仓冷归档</option>
+        <option value="unlisted">未登记工具</option>
+      </select>
+      <input class="proj-search-box" id="skillSearchBox" style="flex:1;min-width:160px;max-width:280px;" placeholder="🔍 搜索 Skill、简评或关联项目…" />
+    </div>
+    <div class="skills-grid" id="skillsGrid"></div>
   </div>
 </section>
 
@@ -1774,6 +1944,82 @@
   </div>
 </div>
 
+<!-- 手动补录 Skill 调用弹窗 -->
+<div class="modal-mask" id="skillLogModal">
+  <div class="modal-box" style="width:460px;">
+    <div class="modal-head">
+      <span class="drawer-title">📝 记录一次 Skill 调用（脱敏元数据）</span>
+      <button class="btn" id="btnCloseSkillLog">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">Skill / 工具名称 *</label>
+        <input class="field-input" id="slSkill" placeholder="例如：last30days / diagram-design / bsk" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field-group">
+          <label class="field-label">调用方 AI *</label>
+          <input class="field-input" id="slAi" value="Antigravity" placeholder="Antigravity / Codex / Claude" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">执行结果 *</label>
+          <select class="field-input" id="slStatus">
+            <option value="success">✅ success（成功有效）</option>
+            <option value="partial">🟡 partial（部分有效）</option>
+            <option value="failed">🔴 failed（失败/无效）</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">关联 FlowTree 项目（可选）</label>
+        <input class="field-input" id="slProject" placeholder="例如：FlowTree 多 AI 协作流程树插件" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">1 句大白话效用简评（可选，禁填密钥/敏感业务数）</label>
+        <input class="field-input" id="slNote" maxlength="160" placeholder="例如：一次出图很稳，省了半小时排版" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelSkillLog">取消</button>
+      <button class="btn btn-primary" id="btnSubmitSkillLog">保存记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- Skill 人工纠偏弹窗 -->
+<div class="modal-mask" id="skillOverrideModal">
+  <div class="modal-box" style="width:440px;">
+    <div class="modal-head">
+      <span class="drawer-title">✏️ 人工纠偏与留强汰弱决策</span>
+      <button class="btn" id="btnCloseSkillOverride">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">目标 Skill</label>
+        <input class="field-input" id="soSkill" readonly />
+      </div>
+      <div class="field-group">
+        <label class="field-label">人工决策覆盖</label>
+        <select class="field-input" id="soAction">
+          <option value="keep">⭐ 保留备用（标记为有用）</option>
+          <option value="archive">📦 建议降级冷归档（省 Token）</option>
+          <option value="uninstall">🗑️ 待卸载（标记为异常/清理）</option>
+          <option value="bad">🔴 标记效果差（需排查）</option>
+          <option value="clear">↩️ 清除人工纠偏（恢复自动判定）</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">人工评语（可选）</label>
+        <input class="field-input" id="soNote" maxlength="160" placeholder="例如：低频但关键时刻不可替代，保留" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelSkillOverride">取消</button>
+      <button class="btn btn-primary" id="btnSubmitSkillOverride">应用决策</button>
+    </div>
+  </div>
+</div>
+
 <!-- 启动询问：是否同步本设备正在执行的任务 -->
 <div class="modal-mask" id="discoverModal">
   <div class="modal-box" style="width:540px;">
@@ -1905,6 +2151,7 @@
       pageTitle: "FlowTree · 多 AI 协作流程树中控台",
       listTab: "☰ 列表",
       modulesTab: "🗂️ 模块总览",
+      skillsTab: "🧪 Skill 体检",
       done: "完成", in_progress: "进行中", blocked: "问题", todo: "待办", handoff: "待接棒",
       statusDone: "已完成", statusProg: "进行中", statusBlock: "保留问题", statusTodo: "未开始",
       dispatchBtn: "🚀 派发", handoffTo: (ai) => `📩 待接棒 → ${ai}`, claimedBy: (ai) => `🤝 已由 ${ai} 认领接棒`,
@@ -1942,6 +2189,7 @@
       pageTitle: "FlowTree · Multi-AI Workflow Tree Hub",
       listTab: "☰ List",
       modulesTab: "🗂️ Modules",
+      skillsTab: "🧪 Skills",
       done: "Done", in_progress: "Active", blocked: "Blocked", todo: "Todo", handoff: "Handoff",
       statusDone: "Done", statusProg: "In Progress", statusBlock: "Blocked", statusTodo: "Todo",
       dispatchBtn: "🚀 Dispatch", handoffTo: (ai) => `📩 Handoff → ${ai}`, claimedBy: (ai) => `🤝 Claimed by ${ai}`,
@@ -1982,8 +2230,15 @@
     lang: localStorage.getItem("flowtree_lang") === "en" ? "en" : "zh",
     isLive: false,
     multiMode: false,
-    viewMode: "tree",     // tree | modules
+    viewMode: "tree",     // tree | modules | skills
     sidebarOpen: true,
+    skillDays: 30,
+    skillAi: "",
+    skillState: "all",
+    skillScale: "all",
+    skillDeploy: "all",
+    skillQuery: "",
+    skillReport: null,
     projFilter: "all",    // all | synced | active | archived
     modFilter: "all",     // all | active | blocked | handoff | archived
     projQuery: "",
@@ -2021,6 +2276,7 @@
     $("btnLang").textContent = T("langBtn");
     $("btnToggleList").innerHTML = `${T("listTab")} <span class="nav-count" id="navProjCount">${state.projects.length || 1}</span>`;
     $("btnToggleModules").textContent = T("modulesTab");
+    $("btnToggleSkills").textContent = T("skillsTab");
     const chips = document.querySelectorAll("#statsBar .stat-chip");
     if (chips.length >= 6) {
       chips[0].innerHTML = `<span class="led done"></span>${T("done")} <span class="stat-count" id="cntDone">${$("cntDone")?.textContent || 0}</span>`;
@@ -2153,19 +2409,23 @@
   // ===== 视图切换（列表式侧栏 & 模块式总览） =====
   function syncViewChrome() {
     const isModules = state.viewMode === "modules";
+    const isSkills = state.viewMode === "skills";
+    const isFullView = isModules || isSkills;
     $("modulesView").classList.toggle("open", isModules);
-    $("sidebar").classList.toggle("open", !isModules && state.sidebarOpen);
-    viewport.classList.toggle("with-sidebar", !isModules && state.sidebarOpen);
-    $("legendCard").classList.toggle("shifted", !isModules && state.sidebarOpen);
-    $("legendCard").style.display = isModules ? "none" : "";
-    $("zoomControls").style.display = isModules ? "none" : "flex";
-    $("statsBar").style.display = isModules ? "none" : "flex";
-    $("btnAddRoot").style.display = isModules ? "none" : "inline-flex";
-    $("btnLayout").style.display = isModules ? "none" : "inline-flex";
-    $("btnHistory").style.display = isModules ? "none" : "inline-flex";
+    $("skillsView").classList.toggle("open", isSkills);
+    $("sidebar").classList.toggle("open", !isFullView && state.sidebarOpen);
+    viewport.classList.toggle("with-sidebar", !isFullView && state.sidebarOpen);
+    $("legendCard").classList.toggle("shifted", !isFullView && state.sidebarOpen);
+    $("legendCard").style.display = isFullView ? "none" : "";
+    $("zoomControls").style.display = isFullView ? "none" : "flex";
+    $("statsBar").style.display = isFullView ? "none" : "flex";
+    $("btnAddRoot").style.display = isFullView ? "none" : "inline-flex";
+    $("btnLayout").style.display = isFullView ? "none" : "inline-flex";
+    $("btnHistory").style.display = isFullView ? "none" : "inline-flex";
 
-    $("btnToggleList").classList.toggle("active", !isModules && state.sidebarOpen);
+    $("btnToggleList").classList.toggle("active", !isFullView && state.sidebarOpen);
     $("btnToggleModules").classList.toggle("active", isModules);
+    $("btnToggleSkills").classList.toggle("active", isSkills);
     const activeCount = state.projects.filter((p) => !p.archived).length;
     $("navProjCount").textContent = activeCount;
   }
@@ -3127,7 +3387,7 @@
   });
 
   $("btnToggleList").addEventListener("click", () => {
-    if (state.viewMode === "modules") {
+    if (state.viewMode === "modules" || state.viewMode === "skills") {
       state.viewMode = "tree";
       state.sidebarOpen = true;
     } else {
@@ -3142,6 +3402,17 @@
     syncViewChrome();
     if (state.viewMode === "tree") setTimeout(fitToView, 240);
   });
+
+  $("btnToggleSkills").addEventListener("click", () => {
+    state.viewMode = state.viewMode === "skills" ? "tree" : "skills";
+    syncViewChrome();
+    if (state.viewMode === "skills") {
+      loadSkillReport();
+    } else {
+      setTimeout(fitToView, 240);
+    }
+  });
+  $("btnSkillsToTree").addEventListener("click", () => { state.viewMode = "tree"; syncViewChrome(); setTimeout(fitToView, 240); });
 
   $("btnSideToModules").addEventListener("click", () => { state.viewMode = "modules"; syncViewChrome(); });
   $("btnModulesToTree").addEventListener("click", () => { state.viewMode = "tree"; syncViewChrome(); setTimeout(fitToView, 240); });
@@ -3598,6 +3869,206 @@
       showToast("请手动选中上方指令复制");
     }
   });
+
+  // ===== Skill 效用监测体检逻辑 =====
+  const SKILL_STATE_META = {
+    core: { icon: "🟢", label: "高频主力", tip: "近窗高频且成功率高，建议重点维护" },
+    useful: { icon: "🟡", label: "低频有用", tip: "偶尔调用且效果稳定，按需保留" },
+    dormant: { icon: "⚪", label: "长期吃灰", tip: "已启用且长期 0 调用，建议降级冷归档省 Token" },
+    abnormal: { icon: "🔴", label: "鸡肋/异常", tip: "失败率偏高或人工标记异常，建议排查或卸载" },
+    new_watch: { icon: "🌱", label: "新装观察", tip: "安装未满 30 天且暂无调用，继续观察" },
+    cold_archive: { icon: "🧊", label: "整仓冷归档", tip: "台账已冷归档，0 额外 Token 开销" }
+  };
+  const OVERRIDE_LABELS = {
+    keep: "⭐ 人工保留备用",
+    archive: "📦 人工建议冷归档",
+    uninstall: "🗑️ 人工标记待卸载",
+    bad: "🔴 人工标记效果差"
+  };
+
+  async function loadSkillReport() {
+    const grid = $("skillsGrid");
+    if (!state.isLive) {
+      $("skillsSummary").innerHTML = `<div class="summary-badge">⚠️ 离线演示模式无法读写本地 Skill 日志，请通过本地服务打开</div>`;
+      grid.innerHTML = "";
+      return;
+    }
+    const qs = new URLSearchParams({
+      days: String(state.skillDays),
+      ai: state.skillAi,
+      state: state.skillState,
+      scale: state.skillScale,
+      deployment: state.skillDeploy,
+      q: state.skillQuery
+    });
+    try {
+      const resp = await fetch(`/api/skills/report?${qs.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "加载 Skill 体检失败");
+      state.skillReport = data;
+      renderSkillsView();
+    } catch (err) {
+      showToast("Skill 体检加载失败：" + err.message);
+    }
+  }
+
+  function renderSkillsView() {
+    const r = state.skillReport;
+    if (!r) return;
+    const s = r.summary || {};
+    const capsules = [
+      { key: "all", label: `全部 Skill`, count: s.total || 0 },
+      { key: "core", label: `🟢 高频主力`, count: s.core || 0 },
+      { key: "useful", label: `🟡 低频有用`, count: s.useful || 0 },
+      { key: "dormant", label: `⚪ 长期吃灰`, count: s.dormant || 0 },
+      { key: "abnormal", label: `🔴 鸡肋/异常`, count: s.abnormal || 0 },
+      { key: "new_watch", label: `🌱 新装观察`, count: s.new_watch || 0 },
+      { key: "cold_archive", label: `🧊 冷归档`, count: s.cold_archive || 0 }
+    ];
+    $("skillsSummary").innerHTML = capsules.map((c) => `
+      <div class="summary-badge ${state.skillState === c.key ? "active" : ""}" data-skst="${c.key}">
+        <span>${c.label}</span><strong>${c.count}</strong>
+      </div>
+    `).join("") + `<div class="summary-badge" style="cursor:default;"><span>窗内总调用</span><strong>${s.total_calls || 0}</strong></div>`;
+
+    document.querySelectorAll("#skillsSummary [data-skst]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.skillState = el.dataset.skst;
+        loadSkillReport();
+      });
+    });
+
+    const aiSel = $("skillAiSel");
+    const prevAi = state.skillAi;
+    const aiList = r.available_ais || [];
+    aiSel.innerHTML = `<option value="">全部 AI</option>` + aiList.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+    aiSel.value = aiList.includes(prevAi) ? prevAi : "";
+
+    const items = r.items || [];
+    if (!items.length) {
+      $("skillsGrid").innerHTML = `<div class="guide-card" style="grid-column:1/-1;text-align:center;padding:28px;">当前筛选条件下暂无 Skill 记录。你可以切换时间窗口或点击右上角「+ 记一笔调用」。</div>`;
+      return;
+    }
+
+    $("skillsGrid").innerHTML = items.map((it) => {
+      const meta = SKILL_STATE_META[it.state] || SKILL_STATE_META.dormant;
+      const rateText = it.calls > 0 ? `${it.success_rate}% (${it.success_count}/${it.calls})` : "— (0 次)";
+      const lastUsed = it.last_used_at ? it.last_used_at.slice(0, 16).replace("T", " ") : (it.last_used_any_at ? `窗外 ${it.last_used_any_at.slice(0, 10)}` : "从未调用");
+      const ageText = it.installed_days != null ? `${it.installed_days} 天` : (it.in_ledger ? "台账已载" : "未登记");
+      const scaleHtml = (it.scales || []).map((sc) => `<span class="skill-tag">${esc(sc)}</span>`).join("");
+      const ovHtml = it.override ? `<span class="skill-tag override-tag">${esc(OVERRIDE_LABELS[it.override.action] || it.override.action)}</span>` : "";
+      const aiHtml = Object.entries(it.ai_breakdown || {}).map(([k, v]) => `<span class="skill-tag">${esc(k)} ×${v}</span>`).join("");
+      const noteText = (it.override && it.override.note) ? `人工评语：${it.override.note}` : (it.latest_note || it.summary || "暂无效用简评");
+      return `
+        <article class="skill-card st-${esc(it.state)}">
+          <div class="skill-head">
+            <div class="skill-name">${esc(it.name)}</div>
+            <span class="skill-state-pill st-${esc(it.state)}" title="${esc(meta.tip)}">${meta.icon} ${meta.label}</span>
+          </div>
+          <div class="skill-tags">
+            <span class="skill-tag">${esc(it.category || "Skill")}</span>
+            ${scaleHtml}
+            ${ovHtml}
+          </div>
+          <div class="skill-metrics">
+            <div><div class="skill-metric-label">窗内调用</div><div class="skill-metric-val">${it.calls} 次</div></div>
+            <div><div class="skill-metric-label">成功率</div><div class="skill-metric-val">${esc(rateText)}</div></div>
+            <div><div class="skill-metric-label">安装/最近用</div><div class="skill-metric-val" style="font-size:10.5px;">${esc(ageText)} · ${esc(lastUsed)}</div></div>
+          </div>
+          <div class="skill-note">${esc(noteText)}</div>
+          <div class="skill-foot">
+            <div class="skill-ai-chips">${aiHtml || `<span style="color:var(--text-muted)">无调用记录</span>`}</div>
+            <div class="skill-actions">
+              <button class="btn" data-sk-log="${esc(it.id)}" data-sk-name="${esc(it.name)}">+ 记一笔</button>
+              <button class="btn" data-sk-ov="${esc(it.id)}" data-sk-ovact="${esc(it.override?.action || "keep")}" data-sk-ovnote="${esc(it.override?.note || "")}">✏️ 纠偏</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    document.querySelectorAll("#skillsGrid [data-sk-log]").forEach((btn) => {
+      btn.addEventListener("click", () => openSkillLogModal(btn.dataset.skLog));
+    });
+    document.querySelectorAll("#skillsGrid [data-sk-ov]").forEach((btn) => {
+      btn.addEventListener("click", () => openSkillOverrideModal(btn.dataset.skOv, btn.dataset.skOvact, btn.dataset.skOvnote));
+    });
+  }
+
+  function openSkillLogModal(prefillSkill = "") {
+    $("slSkill").value = prefillSkill;
+    $("slAi").value = $("slAi").value || "Antigravity";
+    $("slStatus").value = "success";
+    $("slProject").value = state.tree?.project_name || "";
+    $("slNote").value = "";
+    $("skillLogModal").classList.add("open");
+  }
+  async function submitSkillLog() {
+    const payload = {
+      skill: $("slSkill").value.trim(),
+      ai: $("slAi").value.trim(),
+      status: $("slStatus").value,
+      project: $("slProject").value.trim(),
+      note: $("slNote").value.trim()
+    };
+    if (!payload.skill || !payload.ai) return showToast("请填写 Skill 名称和调用方 AI");
+    try {
+      const resp = await fetch("/api/skills/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "写入失败");
+      $("skillLogModal").classList.remove("open");
+      showToast(`已记录 ${payload.skill}（${payload.status}）`);
+      loadSkillReport();
+    } catch (err) {
+      showToast("记录失败：" + err.message);
+    }
+  }
+
+  function openSkillOverrideModal(skillId, currentAction = "keep", currentNote = "") {
+    $("soSkill").value = skillId;
+    $("soAction").value = currentAction || "keep";
+    $("soNote").value = currentNote || "";
+    $("skillOverrideModal").classList.add("open");
+  }
+  async function submitSkillOverride() {
+    const payload = {
+      skill: $("soSkill").value.trim(),
+      action: $("soAction").value,
+      note: $("soNote").value.trim()
+    };
+    try {
+      const resp = await fetch("/api/skills/override", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "保存失败");
+      $("skillOverrideModal").classList.remove("open");
+      showToast(payload.action === "clear" ? "已清除人工纠偏" : `已保存对 ${payload.skill} 的人工决策`);
+      loadSkillReport();
+    } catch (err) {
+      showToast("保存失败：" + err.message);
+    }
+  }
+
+  $("btnSkillsRefresh").addEventListener("click", loadSkillReport);
+  $("btnOpenSkillLog").addEventListener("click", () => openSkillLogModal(""));
+  $("btnCloseSkillLog").addEventListener("click", () => $("skillLogModal").classList.remove("open"));
+  $("btnCancelSkillLog").addEventListener("click", () => $("skillLogModal").classList.remove("open"));
+  $("btnSubmitSkillLog").addEventListener("click", submitSkillLog);
+  $("btnCloseSkillOverride").addEventListener("click", () => $("skillOverrideModal").classList.remove("open"));
+  $("btnCancelSkillOverride").addEventListener("click", () => $("skillOverrideModal").classList.remove("open"));
+  $("btnSubmitSkillOverride").addEventListener("click", submitSkillOverride);
+  $("skillDaysSel").addEventListener("change", (e) => { state.skillDays = Number(e.target.value); loadSkillReport(); });
+  $("skillAiSel").addEventListener("change", (e) => { state.skillAi = e.target.value; loadSkillReport(); });
+  $("skillScaleSel").addEventListener("change", (e) => { state.skillScale = e.target.value; loadSkillReport(); });
+  $("skillDeploySel").addEventListener("change", (e) => { state.skillDeploy = e.target.value; loadSkillReport(); });
+  $("skillSearchBox").addEventListener("input", (e) => { state.skillQuery = e.target.value.trim(); loadSkillReport(); });
 
   applyStaticI18n();
   initData().then(() => {

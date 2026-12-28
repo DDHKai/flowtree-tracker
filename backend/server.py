@@ -14,6 +14,7 @@ try:
     from .mcp_server import query_inbox
     from .runners import detect_runners
     from .bridge import process_inbox_once
+    from .skills import SkillTracker
 except ImportError:
     from store import Store, StoreError, NotFound, Conflict
     from registry import Registry, summarize, discover_local, resume_file
@@ -21,16 +22,19 @@ except ImportError:
     from mcp_server import query_inbox
     from runners import detect_runners
     from bridge import process_inbox_once
+    from skills import SkillTracker
 
 
 class FlowTreeServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
 
-    def __init__(self, store='flowtree.json', port=18765, web_path=None, registry=None):
+    def __init__(self, store='flowtree.json', port=18765, web_path=None, registry=None, skill_tracker=None):
         self.store = store if isinstance(store, Store) else Store(store)
         self.registry = registry if isinstance(registry, Registry) else Registry(registry) if registry is not None else None
         self.web_path = Path(web_path) if web_path else Path(__file__).resolve().parent.parent / 'web' / 'index.html'
+        skill_base = self.registry.path.parent if self.registry is not None else self.store.path.parent
+        self.skill_tracker = skill_tracker if isinstance(skill_tracker, SkillTracker) else SkillTracker(base_dir=skill_base)
         self.stopping = threading.Event()
         super().__init__(('127.0.0.1', port), Handler)
         if self.registry is not None:
@@ -135,6 +139,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, discover_local(registered))
             if path == '/api/runners':
                 return self._send(200, detect_runners())
+            if path == '/api/skills/report':
+                days_raw = query.get('days', ['30'])[0]
+                return self._send(200, self.server.skill_tracker.build_report(
+                    days=days_raw,
+                    ai=query.get('ai', [''])[0] or None,
+                    state=query.get('state', ['all'])[0] or None,
+                    scale=query.get('scale', ['all'])[0] or None,
+                    deployment=query.get('deployment', ['all'])[0] or None,
+                    q=query.get('q', [''])[0] or None,
+                ))
             if path == '/api/inbox':
                 ai_values = query.get('ai', [])
                 if len(ai_values) != 1 or not ai_values[0].strip():
@@ -156,6 +170,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/events':
                 return self._events()
         elif self.command == 'POST':
+            if path == '/api/skills/log':
+                self._check_origin()
+                return self._send(201, self.server.skill_tracker.log_usage(**self._body()))
+            if path == '/api/skills/override':
+                self._check_origin()
+                return self._send(200, self.server.skill_tracker.set_override(**self._body()))
             if path == '/api/dispatch':
                 return self._send(200, dispatch(store, **self._body()))
             if path.startswith('/api/nodes/'):

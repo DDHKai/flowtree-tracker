@@ -60,3 +60,17 @@
 ## 五、安全红线
 1. `activate_app` 仅允许严格白名单映射（`Antigravity -> Antigravity.app`、`Claude -> Claude.app`、`Cursor -> Cursor.app`），严禁拼接任意 shell 命令。
 2. 严禁在 `handoff` 的任何字段中写入明文密码、API Key、账号凭据或敏感经营数值。
+
+---
+
+## 六、Skill 效用监测协议（v3.3 新增）
+
+- **本地存储（零外联、零敏感数据）**：
+  - `skill_usage.jsonl`：并发锁保护追加写入，单条字段白名单 `{timestamp, ai, skill, status(success|partial|failed), note(<=160字), project}`，写入前拦截明显密钥/凭据形态。
+  - `skill_overrides.json`：原子写入人工纠偏状态（`keep | archive | uninstall | bad | clear` + `note`）。
+- **只读台账对齐**：通过 `FLOWTREE_SKILLS_LEDGER` 或默认路径只读解析已部署 CLI 工具与工程套件（显式跳过暂缓候选章节），结合部署时间与冷归档标记，输出四色分级（🟢 `core` 高频主力 / 🟡 `useful` 低频有用 / ⚪ `dormant` 长期吃灰 / 🔴 `abnormal` 鸡肋异常，及 `cold_archive`、`new_watch` 辅助态）。
+- **HTTP API**：
+  - `GET /api/skills/report?days=30&ai=&state=&scale=&deployment=&q=`
+  - `POST /api/skills/log`（校验同源 `Origin`）
+  - `POST /api/skills/override`（校验同源 `Origin`）
+- **多 AI 采集通道**：CLI `skill log / report / override`、stdio MCP `flowtree_skill_log / flowtree_skill_report`、本地文件桥 `action: "skill_log"`。

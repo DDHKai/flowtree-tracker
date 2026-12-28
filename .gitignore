@@ -8,3 +8,5 @@ projects_data/
 *.app/
 .hud_trigger
 bridge/
+skill_usage.jsonl
+skill_overrides.json

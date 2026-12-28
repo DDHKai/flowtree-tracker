@@ -13,12 +13,14 @@ import sys
 try:
     from .registry import Registry
     from .store import StoreError
+    from .skills import SkillTracker
 except ImportError:
     from registry import Registry
     from store import StoreError
+    from skills import SkillTracker
 
 PROTOCOL_VERSION = '2024-11-05'
-SERVER_INFO = {'name': 'flowtree-tracker', 'version': '3.2.0'}
+SERVER_INFO = {'name': 'flowtree-tracker', 'version': '3.3.0'}
 
 TOOLS = [
     {
@@ -98,6 +100,33 @@ TOOLS = [
         'description': 'List all synced FlowTree projects with 4-color light counts, completion stats, and pending handoff counts.',
         'inputSchema': {'type': 'object', 'properties': {}},
     },
+    {
+        'name': 'flowtree_skill_log',
+        'description': 'Record one sanitized Skill/tool invocation (timestamp, ai, skill, status, short note, optional project) into local skill_usage.jsonl.',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {
+                'ai': {'type': 'string', 'description': 'Calling AI agent name, e.g. Codex, Claude, Antigravity.'},
+                'skill': {'type': 'string', 'description': 'Skill or CLI tool name invoked.'},
+                'status': {'type': 'string', 'enum': ['success', 'partial', 'failed'], 'default': 'success'},
+                'note': {'type': 'string', 'description': 'Optional 1-sentence sanitized effectiveness note (no secrets/business data).'},
+                'project': {'type': 'string', 'description': 'Optional FlowTree project name.'},
+            },
+            'required': ['ai', 'skill'],
+        },
+    },
+    {
+        'name': 'flowtree_skill_report',
+        'description': 'Return the 4-color Skill effectiveness health report aligned with the local Skills ledger.',
+        'inputSchema': {
+            'type': 'object',
+            'properties': {
+                'days': {'type': 'integer', 'default': 30},
+                'ai': {'type': 'string'},
+                'state': {'type': 'string', 'enum': ['all', 'core', 'useful', 'dormant', 'abnormal', 'cold_archive', 'new_watch']},
+            },
+        },
+    },
 ]
 
 
@@ -168,6 +197,22 @@ def call_tool(registry, name, arguments):
             done_summary=args.get('done_summary', ''),
             touched_files=args.get('touched_files'),
             pitfalls=args.get('pitfalls', ''),
+        )
+    if name == 'flowtree_skill_log':
+        tracker = SkillTracker(base_dir=registry.path.parent)
+        return tracker.log_usage(
+            ai=args['ai'],
+            skill=args['skill'],
+            status=args.get('status', 'success'),
+            note=args.get('note', ''),
+            project=args.get('project', ''),
+        )
+    if name == 'flowtree_skill_report':
+        tracker = SkillTracker(base_dir=registry.path.parent)
+        return tracker.build_report(
+            days=args.get('days', 30),
+            ai=args.get('ai'),
+            state=args.get('state'),
         )
     raise StoreError('未知工具: ' + str(name))
 
