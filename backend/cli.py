@@ -74,14 +74,14 @@ def parser():
             c.add_argument('--force', action='store_true')
         elif name == 'projects':
             sub = c.add_subparsers(dest='project_command', required=True)
-            for action in ('list', 'add', 'sync', 'remove'):
+            for action in ('list', 'add', 'sync', 'archive', 'unarchive', 'remove'):
                 item = sub.add_parser(action)
                 item.add_argument('--registry', default=argparse.SUPPRESS)
                 if action == 'add':
                     item.add_argument('--file', dest='project_file', required=True)
                     item.add_argument('--name')
                     item.add_argument('--no-sync', action='store_true')
-                elif action in ('sync', 'remove'):
+                elif action in ('sync', 'archive', 'unarchive', 'remove'):
                     item.add_argument('project_id')
                     if action == 'sync':
                         group = item.add_mutually_exclusive_group(required=True)
@@ -165,6 +165,10 @@ def main(argv=None):
                 result = registry.update(args['project_id'], sync_enabled=args['sync_enabled'])
                 if args['sync_enabled']:
                     _maybe_launch_hud(registry.path)
+            elif action == 'archive':
+                result = registry.update(args['project_id'], archived=True)
+            elif action == 'unarchive':
+                result = registry.update(args['project_id'], archived=False)
             else:
                 result = registry.remove(args['project_id'])
         elif command == 'init':

@@ -612,19 +612,49 @@
     color: var(--green);
   }
 
-  .proj-remove-btn {
+  .proj-remove-btn, .proj-archive-btn {
     border: none;
     background: transparent;
     color: var(--text-muted);
     font-size: 12px;
     cursor: pointer;
-    padding: 2px 4px;
+    padding: 2px 5px;
     border-radius: 5px;
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
   }
-  .proj-item:hover .proj-remove-btn, .module-card:hover .proj-remove-btn { opacity: 1; }
+  .proj-item:hover .proj-remove-btn, .module-card:hover .proj-remove-btn,
+  .proj-item:hover .proj-archive-btn, .module-card:hover .proj-archive-btn { opacity: 1; }
+  .proj-archive-btn.always-show {
+    opacity: 1;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+  }
+  .proj-archive-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   .proj-remove-btn:hover { background: var(--red-soft); color: var(--red); }
+
+  .proj-search-box {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .proj-search-box:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+  .proj-search-box::placeholder { color: var(--text-muted); }
 
   /* ===== 模块式总览视图（Card Grid） ===== */
   .modules-view {
@@ -668,11 +698,28 @@
     align-items: center;
     gap: 7px;
     box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+  }
+  .summary-badge:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .summary-badge.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    box-shadow: 0 0 0 2px var(--accent-soft);
   }
   .summary-badge strong {
     font-size: 14px;
     color: var(--text);
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .module-card.archived-card {
+    opacity: 0.84;
+    border-style: dashed;
   }
 
   .modules-grid {
@@ -769,6 +816,13 @@
     gap: 6px;
     font-size: 12px;
     min-width: 0;
+    padding: 3px 5px;
+    margin: -3px -5px;
+    border-radius: 6px;
+    transition: background 0.14s ease;
+  }
+  .active-task-row.clickable:hover {
+    background: var(--accent-soft);
   }
   .active-task-left {
     display: flex;
@@ -1323,8 +1377,25 @@
     box-shadow: var(--shadow-lg);
     opacity: 0; pointer-events: none;
     transition: all 0.22s ease; z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 24px);
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.has-action { pointer-events: auto; }
+  .toast-undo-btn {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toast-undo-btn:hover { background: rgba(255,255,255,0.28); }
 
   @media (max-width: 1120px) {
     .project-goal { display: none; }
@@ -1414,10 +1485,12 @@
         <button class="btn btn-primary" style="height:26px;padding:0 8px;font-size:11px;" id="btnOpenAddProj">+ 添加</button>
       </div>
     </div>
+    <input class="proj-search-box" id="sideProjSearch" placeholder="🔍 搜索项目、任务或 AI…" />
     <div class="filter-pills" id="projFilterPills">
       <button class="filter-pill active" data-pf="all">全部</button>
-      <button class="filter-pill" data-pf="synced">同步中</button>
       <button class="filter-pill" data-pf="active">有进行中</button>
+      <button class="filter-pill" data-pf="synced">同步中</button>
+      <button class="filter-pill" data-pf="archived" id="pfArchivedBtn">📦 已归档 <span id="pfArchivedCnt">0</span></button>
     </div>
   </div>
   <div class="project-list" id="projectList"></div>
@@ -1428,7 +1501,8 @@
   <div class="modules-container">
     <div class="modules-header">
       <div class="modules-summary" id="modulesSummary"></div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input class="proj-search-box" id="modProjSearch" style="width:220px;max-width:100%;" placeholder="🔍 搜索项目、活跃任务或 AI…" />
         <button class="btn" id="btnModulesToTree">☰ 返回列表与流程树</button>
         <button class="btn btn-primary" id="btnModulesAddProj">+ 新建 / 挂载任务</button>
       </div>
@@ -1910,7 +1984,9 @@
     multiMode: false,
     viewMode: "tree",     // tree | modules
     sidebarOpen: true,
-    projFilter: "all",    // all | synced | active
+    projFilter: "all",    // all | synced | active | archived
+    modFilter: "all",     // all | active | blocked | handoff | archived
+    projQuery: "",
     projects: [],
     activeProjectId: null,
     tree: null,
@@ -2004,12 +2080,28 @@
   const nodesLayer = $("nodesLayer");
   const edgesSvg = $("edgesSvg");
 
-  function showToast(msg) {
+  function showToast(msg, action = null) {
     const t = $("toast");
-    t.textContent = msg;
+    t.innerHTML = "";
+    const span = document.createElement("span");
+    span.textContent = msg;
+    t.appendChild(span);
+    if (action && action.label && typeof action.onClick === "function") {
+      const btn = document.createElement("button");
+      btn.className = "toast-undo-btn";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        t.classList.remove("show", "has-action");
+        action.onClick();
+      });
+      t.appendChild(btn);
+      t.classList.add("has-action");
+    } else {
+      t.classList.remove("has-action");
+    }
     t.classList.add("show");
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove("show"), 2300);
+    t._timer = setTimeout(() => t.classList.remove("show", "has-action"), action ? 4800 : 2300);
   }
 
   function escapeHtml(str) {
@@ -2074,43 +2166,99 @@
 
     $("btnToggleList").classList.toggle("active", !isModules && state.sidebarOpen);
     $("btnToggleModules").classList.toggle("active", isModules);
-    $("navProjCount").textContent = state.projects.length || 1;
+    const activeCount = state.projects.filter((p) => !p.archived).length;
+    $("navProjCount").textContent = activeCount;
+  }
+
+  function matchesProjectQuery(p, q) {
+    if (!q) return true;
+    const hay = [
+      p.name || "",
+      p.project_goal || "",
+      ...(p.active_nodes || []).flatMap((an) => [an.id || "", an.title || "", an.owner_ai || ""]),
+      ...(p.pending_handoffs || []).flatMap((ph) => [ph.title || "", ph.to_ai || "", ph.from_ai || ""])
+    ].join(" ").toLowerCase();
+    return hay.includes(q);
+  }
+
+  function sortProjectsByPriority(list) {
+    return [...list].sort((a, b) => {
+      if (Boolean(a.archived) !== Boolean(b.archived)) return a.archived ? 1 : -1;
+      if (a.archived) return String(b.updated_at || b.added_at || "").localeCompare(String(a.updated_at || a.added_at || ""));
+      const sa = a.stats || {}, sb = b.stats || {};
+      const syncA = a.sync_enabled !== false ? 1 : 0;
+      const syncB = b.sync_enabled !== false ? 1 : 0;
+      const handoffA = syncA && (sa.pending_handoffs || 0) > 0 ? 1 : 0;
+      const handoffB = syncB && (sb.pending_handoffs || 0) > 0 ? 1 : 0;
+      if (handoffA !== handoffB) return handoffB - handoffA;
+      const blkA = syncA && (sa.blocked || 0) > 0 ? 1 : 0;
+      const blkB = syncB && (sb.blocked || 0) > 0 ? 1 : 0;
+      if (blkA !== blkB) return blkB - blkA;
+      const prgA = syncA && (sa.in_progress || 0) > 0 ? 1 : 0;
+      const prgB = syncB && (sb.in_progress || 0) > 0 ? 1 : 0;
+      if (prgA !== prgB) return prgB - prgA;
+      const doneAllA = (sa.total || 0) > 0 && sa.done === sa.total ? 1 : 0;
+      const doneAllB = (sb.total || 0) > 0 && sb.done === sb.total ? 1 : 0;
+      if (doneAllA !== doneAllB) return doneAllA - doneAllB;
+      return String(b.updated_at || b.added_at || "").localeCompare(String(a.updated_at || a.added_at || ""));
+    });
   }
 
   // ===== 渲染多任务列表（侧栏） & 模块总览（卡片网格） =====
   function getFilteredProjects() {
-    return state.projects.filter((p) => {
-      if (p.archived) return false;
-      if (state.projFilter === "synced") return p.sync_enabled !== false;
-      if (state.projFilter === "active") return (p.stats?.in_progress || 0) > 0 || (p.stats?.blocked || 0) > 0;
-      return true;
+    const q = (state.projQuery || "").trim().toLowerCase();
+    const list = state.projects.filter((p) => {
+      if (state.projFilter === "archived") {
+        if (!p.archived) return false;
+      } else {
+        if (p.archived) return false;
+        if (state.projFilter === "synced" && p.sync_enabled === false) return false;
+        if (state.projFilter === "active" && !((p.stats?.in_progress || 0) > 0 || (p.stats?.blocked || 0) > 0 || (p.stats?.pending_handoffs || 0) > 0)) return false;
+      }
+      return matchesProjectQuery(p, q);
     });
+    return sortProjectsByPriority(list);
   }
 
   function renderProjectsUI() {
-    $("navProjCount").textContent = state.projects.length || 1;
+    const activeProjects = state.projects.filter((p) => !p.archived);
+    const archivedProjects = state.projects.filter((p) => p.archived);
+    $("navProjCount").textContent = activeProjects.length;
+    const archCntEl = $("pfArchivedCnt");
+    if (archCntEl) archCntEl.textContent = archivedProjects.length;
+
     const listEl = $("projectList");
     const items = getFilteredProjects();
+    const isEn = state.lang === "en";
 
     if (!items.length) {
-      listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:24px 10px;">暂无符合条件的项目<br/>点击上方「+ 添加」新建或挂载</div>`;
+      const emptyTip = state.projFilter === "archived"
+        ? (isEn ? "No archived projects yet" : "暂无已归档项目<br/>已完成的项目可点「📦」一键归档")
+        : (state.projQuery ? (isEn ? "No matching projects" : "没有找到匹配的项目") : (isEn ? "No projects match" : "暂无符合条件的项目<br/>点击上方「+ 添加」新建或挂载"));
+      listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:24px 10px;">${emptyTip}</div>`;
     } else {
       listEl.innerHTML = items.map((p) => {
         const st = p.stats || { done: 0, in_progress: 0, blocked: 0, todo: 0, new_count: 0, total: 0 };
         const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
         const isActive = p.id === state.activeProjectId;
         const synced = p.sync_enabled !== false;
+        const isDoneAll = synced && st.total > 0 && st.done === st.total;
         const workingAis = [...new Set((p.active_nodes || []).filter((an) => an.status === "in_progress" && an.owner_ai).map((an) => an.owner_ai))];
-        const actorsHtml = synced && workingAis.length
+        const actorsHtml = synced && !p.archived && workingAis.length
           ? `<div class="proj-actors-row">${workingAis.map((ai) => `<span class="ai-badge ${aiClass(ai)}"><span class="led sm in_progress"></span>${escapeHtml(T("workingTag", ai))}</span>`).join("")}</div>`
           : "";
+        const archBtn = p.archived
+          ? `<button class="proj-archive-btn always-show" data-archive-proj="${escapeHtml(p.id)}" data-archive-val="false" title="${isEn ? "Restore to active" : "恢复到活跃列表"}">↩️</button>`
+          : `<button class="proj-archive-btn ${isDoneAll ? "always-show" : ""}" data-archive-proj="${escapeHtml(p.id)}" data-archive-val="true" title="${isEn ? "Archive completed project" : "归档此项目（可在已归档随时查看）"}">📦</button>`;
         return `
           <div class="proj-item ${isActive ? "active" : ""} ${synced ? "" : "paused"}" data-pid="${escapeHtml(p.id)}">
             <div class="proj-item-top">
               <span class="proj-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
-              <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? "已开启同步（点击暂停）" : "已暂停同步（点击开启）"}">
-                <span class="toggle ${synced ? "on" : ""}"></span>
-              </span>
+              ${p.archived ? "" : `
+                <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? "已开启同步（点击暂停）" : "已暂停同步（点击开启）"}">
+                  <span class="toggle ${synced ? "on" : ""}"></span>
+                </span>
+              `}
             </div>
             <div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
             ${actorsHtml}
@@ -2123,10 +2271,11 @@
                   <span class="mini-led-pair"><span class="led sm todo"></span>${st.todo}</span>
                 </span>
               ` : `<span style="color:var(--text-muted)">⏸ 已暂停同步</span>`}
-              <span style="display:inline-flex;align-items:center;gap:5px;">
-                ${synced && (st.pending_handoffs || 0) > 0 ? `<span class="mini-handoff-pill" title="待接棒任务">📩 ${st.pending_handoffs}</span>` : ""}
-                ${synced ? `<span class="proj-pct-pill ${pct === 100 && st.total > 0 ? "done-all" : ""}" title="已完成 ${st.done} / 共 ${st.total} 项">${pct}%</span>` : ""}
-                ${synced && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
+              <span style="display:inline-flex;align-items:center;gap:4px;">
+                ${synced && !p.archived && (st.pending_handoffs || 0) > 0 ? `<span class="mini-handoff-pill" title="待接棒任务">📩 ${st.pending_handoffs}</span>` : ""}
+                ${synced ? `<span class="proj-pct-pill ${isDoneAll ? "done-all" : ""}" title="已完成 ${st.done} / 共 ${st.total} 项">${pct}%</span>` : ""}
+                ${synced && !p.archived && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
+                ${archBtn}
                 <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="取消挂载（不删原文件）">🗑</button>
               </span>
             </div>
@@ -2135,36 +2284,54 @@
       }).join("");
     }
 
-    // 渲染模块总览
-    let totalSynced = 0, totalProg = 0, totalBlock = 0;
-    state.projects.forEach((p) => {
+    // 渲染模块总览（仅统计未归档项目，所有统计胶囊均可点击筛选）
+    let totalProg = 0, totalBlock = 0, totalHandoff = 0;
+    activeProjects.forEach((p) => {
       if (p.sync_enabled !== false) {
-        totalSynced++;
         totalProg += p.stats?.in_progress || 0;
         totalBlock += p.stats?.blocked || 0;
+        totalHandoff += p.stats?.pending_handoffs || 0;
       }
     });
     $("modulesSummary").innerHTML = `
-      <span class="summary-badge">${T("modTotal")} <strong>${state.projects.length}</strong></span>
-      <span class="summary-badge"><span class="led sm done"></span>${T("modSynced")} <strong>${totalSynced}</strong></span>
-      <span class="summary-badge"><span class="led sm in_progress"></span>${T("modProg")} <strong>${totalProg}</strong></span>
-      <span class="summary-badge"><span class="led sm blocked"></span>${T("modBlock")} <strong>${totalBlock}</strong></span>
+      <button class="summary-badge ${state.modFilter === "all" ? "active" : ""}" data-mod-filter="all">${T("modTotal")} <strong>${activeProjects.length}</strong></button>
+      <button class="summary-badge ${state.modFilter === "active" ? "active" : ""}" data-mod-filter="active"><span class="led sm in_progress"></span>${T("modProg")} <strong>${totalProg}</strong></button>
+      <button class="summary-badge ${state.modFilter === "blocked" ? "active" : ""}" data-mod-filter="blocked"><span class="led sm blocked"></span>${T("modBlock")} <strong>${totalBlock}</strong></button>
+      ${totalHandoff > 0 || state.modFilter === "handoff" ? `<button class="summary-badge ${state.modFilter === "handoff" ? "active" : ""}" data-mod-filter="handoff">📩 ${isEn ? "Handoffs" : "待接棒"} <strong>${totalHandoff}</strong></button>` : ""}
+      <button class="summary-badge ${state.modFilter === "archived" ? "active" : ""}" data-mod-filter="archived">📦 ${isEn ? "Archived" : "已归档"} <strong>${archivedProjects.length}</strong></button>
     `;
 
+    const q = (state.projQuery || "").trim().toLowerCase();
+    const modItems = sortProjectsByPriority(state.projects.filter((p) => {
+      if (state.modFilter === "archived") {
+        if (!p.archived) return false;
+      } else {
+        if (p.archived) return false;
+        if (state.modFilter === "active" && !((p.stats?.in_progress || 0) > 0)) return false;
+        if (state.modFilter === "blocked" && !((p.stats?.blocked || 0) > 0)) return false;
+        if (state.modFilter === "handoff" && !((p.stats?.pending_handoffs || 0) > 0)) return false;
+      }
+      return matchesProjectQuery(p, q);
+    }));
+
     const gridEl = $("modulesGrid");
-    if (!state.projects.length) {
-      gridEl.innerHTML = `<div style="color:var(--text-muted);padding:40px;text-align:center;">还没有挂载任何项目，点击右上角「+ 新建 / 挂载任务」开始。</div>`;
+    if (!modItems.length) {
+      const modEmpty = state.modFilter === "archived"
+        ? (isEn ? "No archived projects yet. Archive finished tasks to keep your workspace clean." : "还没有已归档的项目。把做完的任务点「📦 归档」，主看板会更清爽，随时可在这里回查。")
+        : (state.projQuery ? (isEn ? "No matching projects found." : "没有匹配搜索词的项目。") : (isEn ? "No projects match this filter." : "当前筛选下没有项目，点「全部任务」查看或右上角新建。"));
+      gridEl.innerHTML = `<div style="color:var(--text-muted);padding:40px;text-align:center;grid-column:1 / -1;">${modEmpty}</div>`;
     } else {
-      gridEl.innerHTML = state.projects.map((p) => {
+      gridEl.innerHTML = modItems.map((p) => {
         const st = p.stats || { done: 0, in_progress: 0, blocked: 0, todo: 0, new_count: 0, total: 0 };
         const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
         const synced = p.sync_enabled !== false;
+        const isDoneAll = synced && st.total > 0 && st.done === st.total;
         const actives = (p.active_nodes || []).slice(0, 3);
         const activeHtml = !synced
           ? `<div style="font-size:12px;color:var(--text-muted);">${T("modPausedTip")}</div>`
           : actives.length
             ? actives.map((an) => `
-                <div class="active-task-row">
+                <div class="active-task-row clickable" data-open-proj="${escapeHtml(p.id)}" data-focus-node="${escapeHtml(an.id)}" title="${isEn ? "Click to jump directly to this node" : "点击直接跳到该节点"}">
                   <span class="active-task-left">
                     <span class="led sm ${an.status}"></span>
                     <span class="active-task-name">${escapeHtml(an.id)} · ${escapeHtml(an.title)}</span>
@@ -2172,17 +2339,23 @@
                   ${an.owner_ai ? `<span class="ai-badge ${aiClass(an.owner_ai)}">${escapeHtml(an.owner_ai)}</span>` : ""}
                 </div>
               `).join("")
-            : `<div style="font-size:12px;color:var(--green);font-weight:600;">${T("modAllClear")}${st.total && st.done === st.total ? T("modAllDone") : ""}</div>`;
+            : `<div style="font-size:12px;color:var(--green);font-weight:600;">${T("modAllClear")}${isDoneAll ? T("modAllDone") : ""}</div>`;
+
+        const cardArchBtn = p.archived
+          ? `<button class="proj-archive-btn always-show" data-archive-proj="${escapeHtml(p.id)}" data-archive-val="false" title="${isEn ? "Restore to active" : "恢复到活跃看板"}">↩️ ${isEn ? "Restore" : "恢复"}</button>`
+          : `<button class="proj-archive-btn ${isDoneAll ? "always-show" : ""}" data-archive-proj="${escapeHtml(p.id)}" data-archive-val="true" title="${isEn ? "Archive project" : "归档此项目（不删原文件，可在已归档回查）"}">📦 ${isEn ? "Archive" : "归档"}</button>`;
 
         return `
-          <div class="module-card ${p.id === state.activeProjectId ? "active-card" : ""} ${synced ? "" : "paused"}" data-open-proj="${escapeHtml(p.id)}">
+          <div class="module-card ${p.id === state.activeProjectId ? "active-card" : ""} ${synced ? "" : "paused"} ${p.archived ? "archived-card" : ""}" data-open-proj="${escapeHtml(p.id)}">
             <div class="module-top">
               <div class="module-name">${escapeHtml(p.name)}</div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? T("modSyncOn") : T("modSyncOff")}">
-                  <span class="toggle-label">${synced ? T("modSyncOn") : T("modSyncOff")}</span>
-                  <span class="toggle ${synced ? "on" : ""}"></span>
-                </span>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                ${p.archived ? "" : `
+                  <span class="toggle-wrap" data-toggle-sync="${escapeHtml(p.id)}" title="${synced ? T("modSyncOn") : T("modSyncOff")}">
+                    <span class="toggle-label">${synced ? T("modSyncOn") : T("modSyncOff")}</span>
+                    <span class="toggle ${synced ? "on" : ""}"></span>
+                  </span>
+                `}
                 <button class="proj-remove-btn" data-remove-proj="${escapeHtml(p.id)}" title="Remove">🗑</button>
               </div>
             </div>
@@ -2201,9 +2374,13 @@
                 <span class="mini-led-pair"><span class="led sm in_progress"></span>${st.in_progress}</span>
                 <span class="mini-led-pair"><span class="led sm blocked"></span>${st.blocked}</span>
                 <span class="mini-led-pair"><span class="led sm todo"></span>${st.todo}</span>
-                ${synced && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
+                ${synced && !p.archived && (st.pending_handoffs || 0) > 0 ? `<span class="mini-handoff-pill">📩 ${st.pending_handoffs}</span>` : ""}
+                ${synced && !p.archived && st.new_count > 0 ? `<span class="mini-new-pill">NEW ${st.new_count}</span>` : ""}
               </span>
-              <span style="color:var(--accent);font-weight:700;">${T("modOpenTree")}</span>
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                ${cardArchBtn}
+                <span style="color:var(--accent);font-weight:700;">${T("modOpenTree")}</span>
+              </span>
             </div>
           </div>
         `;
@@ -2220,7 +2397,7 @@
   }
 
   // ===== 多项目交互操作 =====
-  async function selectProject(pid, enterTree = false) {
+  async function selectProject(pid, enterTree = false, focusNodeId = null) {
     state.activeProjectId = pid;
     state.filter = null;
     state.selectedId = null;
@@ -2246,6 +2423,47 @@
       renderTree();
     }
     renderProjectsUI();
+    if (focusNodeId) {
+      requestAnimationFrame(() => focusNodeById(focusNodeId));
+    }
+  }
+
+  async function toggleProjectArchive(pid, targetArchived) {
+    const proj = state.projects.find((p) => p.id === pid);
+    if (!proj) return;
+    const nextVal = typeof targetArchived === "boolean" ? targetArchived : !proj.archived;
+    const prevActive = state.activeProjectId;
+
+    if (state.isLive && state.multiMode) {
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(pid)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ archived: nextVal })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchProjects();
+        if (nextVal && prevActive === pid) {
+          const nextProj = state.projects.find((p) => !p.archived);
+          if (nextProj) await selectProject(nextProj.id, false);
+        }
+        showToast(
+          nextVal ? `📦 已归档「${proj.name}」` : `↩️ 已恢复「${proj.name}」到活跃列表`,
+          { label: state.lang === "en" ? "Undo" : "撤销", onClick: () => toggleProjectArchive(pid, !nextVal) }
+        );
+      } catch (e) {
+        showToast("归档操作失败：" + e.message);
+      }
+      return;
+    }
+    const d = DEMO_REGISTRY.find((r) => r.id === pid);
+    if (d) d.archived = nextVal;
+    refreshDemoProjects();
+    renderProjectsUI();
+    showToast(
+      nextVal ? `📦 已归档「${proj.name}」（演示）` : `↩️ 已恢复「${proj.name}」（演示）`,
+      { label: state.lang === "en" ? "Undo" : "撤销", onClick: () => toggleProjectArchive(pid, !nextVal) }
+    );
   }
 
   async function toggleProjectSync(pid) {
@@ -2586,16 +2804,23 @@
     applyTransform();
   }
 
-  function focusActiveNode() {
-    const active = (state.tree?.nodes || []).find((n) => n.status === "in_progress")
-      || (state.tree?.nodes || []).find((n) => n.status === "blocked");
-    if (!active || !state.positions.has(active.id)) { showToast("当前项目没有亮黄灯或红灯的任务"); return; }
-    const p = state.positions.get(active.id);
+  function focusNodeById(nodeId) {
+    const node = (state.tree?.nodes || []).find((n) => n.id === nodeId);
+    if (!node || !state.positions.has(node.id)) return false;
+    const p = state.positions.get(node.id);
     state.scale = 1;
     state.tx = viewport.clientWidth / 2 - (p.x + p.w / 2);
     state.ty = viewport.clientHeight / 2 - (p.y + p.h / 2);
     applyTransform();
-    showToast(`已定位到：${active.id} ${active.title}`);
+    showToast(`🎯 已直达节点：${node.id} ${node.title}`);
+    return true;
+  }
+
+  function focusActiveNode() {
+    const active = (state.tree?.nodes || []).find((n) => n.status === "in_progress")
+      || (state.tree?.nodes || []).find((n) => n.status === "blocked");
+    if (!active || !state.positions.has(active.id)) { showToast("当前项目没有亮黄灯或红灯的任务"); return; }
+    focusNodeById(active.id);
   }
 
   let dragging = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
@@ -2864,17 +3089,39 @@
   $("projectList").addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle-sync]");
     if (toggle) { e.stopPropagation(); toggleProjectSync(toggle.dataset.toggleSync); return; }
+    const arch = e.target.closest("[data-archive-proj]");
+    if (arch) { e.stopPropagation(); toggleProjectArchive(arch.dataset.archiveProj, arch.dataset.archiveVal === "true"); return; }
     const rm = e.target.closest("[data-remove-proj]");
     if (rm) { e.stopPropagation(); removeProject(rm.dataset.removeProj); return; }
     const item = e.target.closest("[data-pid]");
     if (item) selectProject(item.dataset.pid, false);
   });
 
+  $("modulesSummary").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-mod-filter]");
+    if (!btn) return;
+    state.modFilter = btn.dataset.modFilter;
+    renderProjectsUI();
+  });
+
+  function syncProjectSearch(val) {
+    state.projQuery = val;
+    if ($("sideProjSearch") && $("sideProjSearch").value !== val) $("sideProjSearch").value = val;
+    if ($("modProjSearch") && $("modProjSearch").value !== val) $("modProjSearch").value = val;
+    renderProjectsUI();
+  }
+  if ($("sideProjSearch")) $("sideProjSearch").addEventListener("input", (e) => syncProjectSearch(e.target.value));
+  if ($("modProjSearch")) $("modProjSearch").addEventListener("input", (e) => syncProjectSearch(e.target.value));
+
   $("modulesGrid").addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle-sync]");
     if (toggle) { e.stopPropagation(); toggleProjectSync(toggle.dataset.toggleSync); return; }
+    const arch = e.target.closest("[data-archive-proj]");
+    if (arch) { e.stopPropagation(); toggleProjectArchive(arch.dataset.archiveProj, arch.dataset.archiveVal === "true"); return; }
     const rm = e.target.closest("[data-remove-proj]");
     if (rm) { e.stopPropagation(); removeProject(rm.dataset.removeProj); return; }
+    const taskRow = e.target.closest("[data-focus-node]");
+    if (taskRow) { e.stopPropagation(); selectProject(taskRow.dataset.openProj, true, taskRow.dataset.focusNode); return; }
     const card = e.target.closest("[data-open-proj]");
     if (card) selectProject(card.dataset.openProj, true);
   });

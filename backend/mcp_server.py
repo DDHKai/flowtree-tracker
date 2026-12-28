@@ -108,7 +108,7 @@ def query_inbox(registry, ai):
     listing = registry.list_projects()
     items = []
     for proj in listing['projects']:
-        if not proj.get('sync_enabled') or not proj.get('exists'):
+        if not proj.get('sync_enabled') or not proj.get('exists') or proj.get('archived'):
             continue
         for ph in proj.get('pending_handoffs', []):
             if (ph.get('to_ai') or '').strip().lower() == target:

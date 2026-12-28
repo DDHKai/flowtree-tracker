@@ -220,9 +220,14 @@ class Registry(Store):
         with self._lock():
             data = self._read()
             project = self._find_project(data, project_id)
-            if fields.pop('set_active', False):
+            set_active = fields.pop('set_active', False)
+            if set_active:
                 data['active_project_id'] = project_id
             project.update(fields)
+            if not set_active and fields.get('archived') is True and data['active_project_id'] == project_id:
+                fallback = next((p['id'] for p in data['projects'] if not p.get('archived')), None)
+                if fallback is not None:
+                    data['active_project_id'] = fallback
             self._write(data)
             return copy.deepcopy(project)
 
@@ -255,7 +260,7 @@ def resume_projects(projects, keyword, ai=None, claim=False, force=False, active
     query = keyword.casefold()
     candidates = []
     for project in projects:
-        if not project['sync_enabled']:
+        if not project['sync_enabled'] or project.get('archived'):
             continue
         store = Store(project['file_path'])
         try:

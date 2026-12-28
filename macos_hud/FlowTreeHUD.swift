@@ -276,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var pending = 0
             for p in projects {
                 guard (p["sync_enabled"] as? Bool) != false,
+                      (p["archived"] as? Bool) != true,
                       let stats = p["stats"] as? [String: Any] else { continue }
                 prog += stats["in_progress"] as? Int ?? 0
                 blocked += stats["blocked"] as? Int ?? 0
